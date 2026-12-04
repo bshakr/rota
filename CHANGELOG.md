@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+### Added
+
+- **A housemate who also helps run the house can open the dashboard from their own rota page.**
+  The link appears only for housemates it has been switched on for, and the dashboard still asks
+  them to sign in. [#78](https://github.com/bshakr/rota/pull/78)
+
 ### Changed
 
 - **The api runs on Ruby 3.4.13 with patched Rails and other gems.** This clears the security

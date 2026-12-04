@@ -57,6 +57,8 @@ const RESPONSE: MemberScheduleResponse = {
     },
   ],
   events: [],
+  // True so the dashboard link is part of the tree this scan walks.
+  dashboard_link: true,
 };
 
 /**

@@ -68,6 +68,7 @@ function schedule(
     rotas: [{ id: 1, name: "Kitchen" }],
     shifts,
     events: [],
+    dashboard_link: false,
   };
 }
 

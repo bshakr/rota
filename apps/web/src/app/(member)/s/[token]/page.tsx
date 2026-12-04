@@ -32,6 +32,10 @@ export const dynamic = "force-dynamic";
 // constants, so the <a> below carries an explicit disable instead.
 const HOME_HREF = "/?ref=member";
 
+// A plain <a> for the same reasons, plus one: a full page load lets the sign-in proxy
+// catch a signed-out admin. The same href for every member; it never carries the token.
+const DASHBOARD_HREF = "/dashboard";
+
 /**
  * The page every SMS points at. `[token]` is the member's permanent magic link.
  *
@@ -74,7 +78,10 @@ export default async function MemberSchedulePage({
         <EmptyState
           icon={CloudOff}
           title="We couldn't load your rota"
-          description={apiErrorMessage(error, "This one's on us, not you. Try again in a moment.")}
+          description={apiErrorMessage(
+            error,
+            "This one's on us, not you. Try again in a moment.",
+          )}
         />
       );
     }
@@ -111,8 +118,22 @@ export default async function MemberSchedulePage({
           />
         </h1>
         <p className="text-muted-foreground mt-3 text-[0.9375rem] text-pretty">
-          {formatLongDate(civilDate(schedule.today))}. Here&apos;s what the whole house is up to.
+          {formatLongDate(civilDate(schedule.today))}. Here&apos;s what the
+          whole house is up to.
         </p>
+        {schedule.dashboard_link && (
+          <p className="text-muted-foreground mt-2 text-sm text-pretty">
+            You help run this house.{" "}
+            {/* This page's URL is the member's credential; keep it out of the Referer. */}
+            <a
+              href={DASHBOARD_HREF}
+              referrerPolicy="no-referrer"
+              className="underline underline-offset-4"
+            >
+              Open the house dashboard
+            </a>
+          </p>
+        )}
       </div>
 
       <MemberFeed
