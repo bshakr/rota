@@ -9,7 +9,7 @@
 #   - Turns they were ASSIGNED (and nobody is covering). These get redistributed to the people who
 #     remain, by regenerating each rota's roster. The rotation itself moves on.
 #   - Covers they had AGREED to take for other people. These are undone: the shift reverts to whoever
-#     it was assigned to. This is the case the ticket calls out by name — a cover is an agreement
+#     it was assigned to (or to that person's stand-in, if they are away for it). This is the case the ticket calls out by name — a cover is an agreement
 #     made over dinner, not a slot in a rotation, and it has to be named when it is torn up.
 #
 # Shifts they are assigned but somebody else is covering are left alone: the person responsible is

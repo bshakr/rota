@@ -4,8 +4,9 @@ module Api
   # Two rules, from the spec, govern who may act on a shift:
   #   1. Whoever is currently responsible can hand it on (assign). Bob, having taken Alice's shift,
   #      can pass it to Cara.
-  #   2. The original assignee can always take it back (cancel). The escape hatch for "actually, I'm
-  #      around after all."
+  #   2. The original assignee can take it back (cancel). The escape hatch for "actually, I'm
+  #      around after all." While they are absent for the turn under a stand-in, their stand-in takes
+  #      it back instead, and a stand-in's stamp cannot be taken back at all.
   #
   # The lock that makes this safe under concurrency lives in ShiftCover, which every writer of a
   # shift's cover goes through. This controller supplies the member rules as a guard (re-evaluated
