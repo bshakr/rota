@@ -111,7 +111,7 @@ module Api
     # which would hand it to someone who is away; ShiftCover re-stamps a cleared future one.
     def override_error(shift, cover)
       return :shift_in_the_past if shift.due_on < current_group.today
-      return (:stand_in_turn_today if shift.stamped?) if cover_member_id.nil?
+      return (:stand_in_turn_today if shift.stamped? && shift.due_on == current_group.today) if cover_member_id.nil?
       return :member_not_found if cover.nil?
 
       # Re-read under the lock: a member removal that raced this override has committed its

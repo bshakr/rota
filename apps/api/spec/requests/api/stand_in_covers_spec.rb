@@ -148,6 +148,13 @@ RSpec.describe "Covers during a stand-in" do
       expect(response.parsed_body.dig("shift", "stand_in")).to be(true)
     end
 
+    it "clearing a future stamped turn leaves it with Sam" do
+      override(stamped, nil)
+
+      expect(response).to have_http_status(:ok)
+      expect(stamped.reload).to have_attributes(covering_member_id: sam.id, stand_in_id: stand_in.id)
+    end
+
     it "writes a stamp when it puts Sam back on Raph's eligible turn" do
       stamped.update!(covering_member: ciara, stand_in: nil)
 
