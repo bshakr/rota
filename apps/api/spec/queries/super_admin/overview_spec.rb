@@ -383,6 +383,15 @@ RSpec.describe SuperAdmin::Overview do
       expect(step_for(group)).to include(furthest_step: "added_member")
     end
 
+    # A stand-in is set up by the admin; it is not two housemates agreeing a swap.
+    it "does not count a stand-in welcome text as a first cover" do
+      group = settled_group
+      member = create(:member, group: group)
+      SmsMessage.create!(kind: :stand_in_welcome, member: member, status: :delivered, body: "Hi")
+
+      expect(step_for(group)).to include(furthest_step: "added_member")
+    end
+
     it "reports a first cover" do
       group = settled_group
       text_for(group, kind: "cover_notice", status: "pending")

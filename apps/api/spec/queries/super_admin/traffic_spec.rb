@@ -33,7 +33,7 @@ RSpec.describe SuperAdmin::Traffic do
   def text(group, kind: "reminder", status: "delivered", at: now, member: nil, error_code: nil)
     member ||= create(:member, group: group, created_at: at)
 
-    if kind == "member_login"
+    if SmsMessage::SHIFTLESS_KINDS.include?(kind)
       create(:sms_message,
         kind: kind, shift: nil, days_before: nil, member: member,
         status: status, error_code: error_code, created_at: at)
@@ -354,7 +354,7 @@ RSpec.describe SuperAdmin::Traffic do
       quiet = week("2026-08-24")
 
       expect(quiet[:texts_sent]).to eq(0)
-      expect(quiet[:texts_by_kind]).to eq({ reminder: 0, cover_notice: 0, member_login: 0 })
+      expect(quiet[:texts_by_kind]).to eq({ reminder: 0, cover_notice: 0, member_login: 0, stand_in_welcome: 0 })
       expect(quiet[:covers]).to eq(0)
       expect(quiet[:active_houses]).to eq(0)
       expect(quiet[:active_users]).to eq(0)
@@ -369,11 +369,12 @@ RSpec.describe SuperAdmin::Traffic do
       text(group, kind: "reminder", at: now - 1.day)
       text(group, kind: "cover_notice", at: now - 1.day)
       text(group, kind: "member_login", at: now - 1.day)
+      text(group, kind: "stand_in_welcome", at: now - 1.day)
 
       this_week = week("2026-09-14")
 
-      expect(this_week[:texts_sent]).to eq(4)
-      expect(this_week[:texts_by_kind]).to eq({ reminder: 2, cover_notice: 1, member_login: 1 })
+      expect(this_week[:texts_sent]).to eq(5)
+      expect(this_week[:texts_by_kind]).to eq({ reminder: 2, cover_notice: 1, member_login: 1, stand_in_welcome: 1 })
       expect(this_week[:covers]).to eq(1)
     end
 

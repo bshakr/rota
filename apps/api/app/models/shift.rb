@@ -10,6 +10,8 @@ class Shift < ApplicationRecord
   belongs_to :assigned_member, class_name: "Member", inverse_of: :assigned_shifts
   # The override. This one nullable association is the entire swap feature.
   belongs_to :covering_member, class_name: "Member", optional: true, inverse_of: :covering_shifts
+  # Set when the cover is a stamp derived from a stand-in rather than an agreement between two people.
+  belongs_to :stand_in, optional: true
 
   has_many :sms_messages, dependent: :destroy
 
@@ -27,6 +29,8 @@ class Shift < ApplicationRecord
 
   scope :covered, -> { where.not(covering_member_id: nil) }
   scope :uncovered, -> { where(covering_member_id: nil) }
+  # Covers two people agreed, as opposed to stand-in stamps.
+  scope :one_off_covered, -> { covered.where(stand_in_id: nil) }
 
   # Every shift this member has a stake in: the ones the rota assigned to them, and the ones they are
   # covering for someone else. Deliberately broader than #responsible_member — a member must still see
@@ -51,6 +55,10 @@ class Shift < ApplicationRecord
 
   def covered?
     covering_member_id.present?
+  end
+
+  def stamped?
+    stand_in_id.present?
   end
 
   private
