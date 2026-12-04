@@ -7,6 +7,10 @@
 - **The api runs on Ruby 3.4.13 with patched Rails and other gems.** This clears the security
   advisories against the old versions and gets the checks that gate every deploy passing again.
   [#79](https://github.com/bshakr/rota/pull/79)
+- **The web app's packages are up to date on security fixes**, including Next 16.5 and Sentry.
+  Its audit goes from 29 advisories, 4 of them critical, to 5 moderate ones that sit in a
+  build-time Sentry plugin and need a major Sentry upgrade to clear.
+  [#80](https://github.com/bshakr/rota/pull/80)
 
 ## 2026-10-12
 
