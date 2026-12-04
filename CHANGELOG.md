@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04
+
+### Changed
+
+- **The api runs on Ruby 3.4.13 with patched Rails and other gems.** This clears the security
+  advisories against the old versions and gets the checks that gate every deploy passing again.
+  [#79](https://github.com/bshakr/rota/pull/79)
+
 ## 2026-10-12
 
 ### Changed

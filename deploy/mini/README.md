@@ -65,7 +65,7 @@ Set by the scripts, not the files: `RAILS_ENV`, `TZ=UTC` (as the Dockerfile pinn
    for f in env api.env web.env build.env deploy.env backup.env; do sudo install -m 0640 -o root -g rota /dev/null /usr/local/etc/rota/$f; done
    # then fill each from env.example with an editor
 
-   sudo -u rota -H /opt/homebrew/bin/mise install ruby@3.4.5 node@22
+   sudo -u rota -H /opt/homebrew/bin/mise install ruby@3.4.13 node@22
    sudo -u rota -H git clone https://github.com/bshakr/rota.git /opt/rota/repo
    sudo -u rota -H /opt/homebrew/opt/postgresql@16/bin/initdb -D /opt/rota/pgdata -U rota -E UTF8 --auth-local=peer --auth-host=scram-sha-256
    # put this line first in /opt/rota/pgdata/pg_hba.conf:  local  all  houserota_api  scram-sha-256

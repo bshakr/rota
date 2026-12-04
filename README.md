@@ -31,7 +31,7 @@ Rails owns everything that matters. Next.js is a rendering and auth layer.
 
 Versions are pinned in [`.tool-versions`](.tool-versions).
 
-- Ruby 3.4.5
+- Ruby 3.4.13
 - Node 25.6.1
 - PostgreSQL 16, running locally
 
