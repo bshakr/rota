@@ -86,6 +86,7 @@ New table `stand_ins`:
 | `stand_in_member_id` | Sam. not null, differs from `absent_member_id` (check constraint) |
 | `starts_on` | date, not null |
 | `ended_on` | date, null while open |
+| `created_stand_in_member` | boolean, not null. True when Sam was created by the start action, false when Sam was already a housemate |
 
 - Partial unique index on `absent_member_id` where `ended_on IS NULL`: one open stand-in per
   absent member.
@@ -102,8 +103,13 @@ from the stand-in, not an agreement between two people.
   and `assigned_member_id` is its `absent_member_id`.
 - Check constraint: `stand_in_id IS NULL OR covering_member_id IS NOT NULL`.
 
-A member is **away** when they are the absent member of an open stand-in whose `starts_on` is on
-or before the group's today. Derived, not stored.
+Two derived facts, neither stored:
+
+- A member is **away** when they are the absent member of an open stand-in whose `starts_on` is on
+  or before the group's today. This drives only what people see: the banner and the admin label.
+- A member is **absent for a turn** when they are the absent member of an open stand-in and the
+  turn's `due_on >= starts_on`. Every rule and guard below uses this per-turn test, so a stand-in
+  set up weeks ahead already protects the turns inside it.
 
 ### Stamping
 
@@ -115,7 +121,10 @@ A turn is stamped when all of these hold:
 - it has no cover
 
 One service applies stamps for a rota (an idempotent UPDATE). `ShiftGenerator` runs it after
-inserting, so the daily top-up and both regeneration paths are covered by one call site.
+inserting, so every caller is covered by one call site: the daily top-up, `RotaRegenerator`, and
+`Api::RotasController` (which calls it directly). `ShiftGenerator` therefore takes the rota row
+lock itself; where the caller already holds it, re-locking is a no-op. Its "safe to run
+concurrently without a lock" comment must be rewritten to match.
 
 Stamping always runs holding the rota row lock, and reads open stand-ins after taking it. Ending
 a stand-in takes the same rota locks before it sets `ended_on`. That ordering is what stops a
@@ -151,12 +160,18 @@ In one transaction, with the affected rota locks taken first in ascending id ord
 5. Raph's own turns that someone else already covers stay exactly as they are.
 6. Record one text to Sam, sent after commit. See Texts.
 
-Today's turn is immutable. If Raph has a turn today, it stays Raph's. The start dialog says so
-when that is the case.
+Today's turn is never stamped. If Raph has a turn today, it stays Raph's, and the start dialog
+says so when that is the case. The admin can still put Sam on it by hand with the existing
+override, which already allows today's turn.
+
+Reminders already sent to Raph for turns in the next few days are not sent again to Sam. Sam gets
+every reminder whose send moment falls after the start action. Accepted gap (my call): re-sending
+would mean deleting reminder claims, which also removes rows from the text log.
 
 ### Ending a stand-in
 
-Admin action. Input: whether Sam also leaves the house, default yes (my call).
+Admin action. Input: whether Sam also leaves the house. The default is yes when
+`created_stand_in_member` is true and no when Sam was already a housemate (my call).
 
 In one transaction, same lock rule:
 
@@ -167,7 +182,9 @@ In one transaction, same lock rule:
 4. If Sam leaves: run the existing `MemberRemoval` for Sam, and include its reassigned turns and
    dropped covers in the response.
 
-No text is sent to Raph. Raph's reminders simply resume for turns that are theirs again.
+No text is sent to Raph. Raph's reminders resume for turns that are theirs again. Reminders
+already sent to Sam for those turns are not sent again to Raph, the same accepted gap as at the
+start.
 
 ### Removing a member during a stand-in
 
@@ -186,9 +203,12 @@ Both happen inside the removal's transaction and are named in its response.
   eligible re-stamps it to Sam rather than returning it to Raph. This applies to the member
   cancel and to the admin override, so it belongs in `ShiftCover`.
 - During the stand-in, the person allowed to take such a turn back is Sam, not Raph.
-- An away member cannot be chosen as a cover: not in the member page's candidate list, rejected
-  by the member cover guard, rejected by the admin override. An away member receives no cover
-  notices.
+- A member who is absent for a turn cannot be chosen as its cover: left out of the member page's
+  candidates for that turn, rejected by the member cover guard, rejected by the admin override.
+  They receive no cover notice about that turn.
+- Today's stamped turn: the admin override may put a different housemate on it, as it can for any
+  turn today. Clearing the cover on it is rejected, because that would hand it to someone who is
+  away.
 - `Member.contactable` itself is unchanged, so Raph can still request a sign-in link and open
   their page.
 
@@ -253,3 +273,6 @@ Soft Clay styling, existing components, existing motion rules.
 3. A stand-in cannot start before today, and today's turn stays Raph's.
 4. No text to Raph at the start or the end.
 5. Sam stands in for one person at a time.
+6. Reminders already sent before a start or an end are not sent again to the other person.
+7. Guards use the turn's date against the stand-in's start date, so a stand-in set up ahead of
+   time already blocks Raph from taking covers inside it.
