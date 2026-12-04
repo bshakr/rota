@@ -47,6 +47,7 @@ Rails.application.routes.draw do
     end
     resources :members, only: %i[index create update destroy] do
       post :rotate_link, on: :member
+      resource :stand_in, only: %i[create destroy]
     end
     resources :rotas, only: %i[index show create update destroy] do
       resource :positions, only: :update, controller: "rota_positions"

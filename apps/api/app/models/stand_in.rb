@@ -14,13 +14,35 @@ class StandIn < ApplicationRecord
   validates :created_stand_in_member, inclusion: { in: [ true, false ] }
   validate :members_belong_to_the_group
   validate :members_differ
-  validate :stand_in_member_active
+  validate :stand_in_member_active, if: :open?
   validate :no_chains, if: :open?
 
   # The open stand-in under which this member is absent for a turn on `due_on`, if any. Guards use
   # this per-turn test rather than "away today", so a stand-in set up ahead already protects its turns.
-  def self.absent_for(member_id, due_on, among: open)
+  # Pass `among` (open stand-ins already loaded) to avoid a query per call.
+  def self.absent_for(member_id, due_on, among: nil)
+    among ||= open.where(absent_member_id: member_id)
     among.find { |stand_in| stand_in.absent_member_id == member_id && due_on >= stand_in.starts_on }
+  end
+
+  # Every rota of the house, ascending by id, one row at a time (see MemberRemoval#lock_affected_rotas!).
+  # Starting and ending stamp across all of them, so all are locked before any shift or stand-in row.
+  def self.lock_rotas!(group)
+    group.rotas.order(:id).pluck(:id).each { |id| Rota.where(id: id).lock.first }
+  end
+
+  # A cleared cover, named the way MemberRemoval names its dropped covers. The turn goes back to its
+  # assignee, or to their stand-in when the assignee is away for it.
+  def self.reverted_cover_summary(shift)
+    to = absent_for(shift.assigned_member_id, shift.due_on)&.stand_in_member || shift.assigned_member
+    {
+      shift_id: shift.id,
+      rota_id: shift.rota_id,
+      rota_name: shift.rota.name,
+      due_on: shift.due_on,
+      reverts_to_member_id: to.id,
+      reverts_to_member_name: to.name
+    }
   end
 
   def open?

@@ -92,7 +92,7 @@ module SuperAdmin
     # Api::MembersController#index. Every member, not just the active ones: the "won't get texts"
     # warning is about people who are active and not contactable, which needs both flags.
     def members
-      group.members.order(:name)
+      group.members.includes(*::MemberSerializer::PRELOADS).order(:name)
     end
 
     # Api::SmsMessagesController#index with `status=failed&limit=100`, including its preload and its
