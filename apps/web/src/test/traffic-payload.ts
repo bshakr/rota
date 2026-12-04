@@ -23,6 +23,7 @@ type Week = {
   reminder: number;
   cover_notice: number;
   member_login: number;
+  stand_in_welcome?: number;
   delivered: number;
   failed: number;
   delivery_rate: number | null;
@@ -33,7 +34,8 @@ type Week = {
 };
 
 function week(w: Week) {
-  const sent = w.reminder + w.cover_notice + w.member_login;
+  const standInWelcome = w.stand_in_welcome ?? 0;
+  const sent = w.reminder + w.cover_notice + w.member_login + standInWelcome;
 
   return {
     week_starting: w.week_starting,
@@ -42,6 +44,7 @@ function week(w: Week) {
       reminder: w.reminder,
       cover_notice: w.cover_notice,
       member_login: w.member_login,
+      stand_in_welcome: standInWelcome,
     },
     texts_delivered: w.delivered,
     texts_failed: w.failed,
@@ -365,7 +368,7 @@ export function emptyTrafficPayload() {
     weeks: payload.weeks.map((w) => ({
       ...w,
       texts_sent: 0,
-      texts_by_kind: { reminder: 0, cover_notice: 0, member_login: 0 },
+      texts_by_kind: { reminder: 0, cover_notice: 0, member_login: 0, stand_in_welcome: 0 },
       texts_delivered: 0,
       texts_failed: 0,
       texts_settled: 0,

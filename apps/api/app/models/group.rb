@@ -7,6 +7,8 @@ class Group < ApplicationRecord
   # key, and Member refuses to be destroyed while any shift still names it. Clearing the rotas
   # clears their shifts, which is what frees the members to go.
   has_many :rotas, dependent: :destroy
+  # After rotas (their shifts point at stand-ins) and before members (stand-ins point at them).
+  has_many :stand_ins, dependent: :delete_all
   has_many :members, dependent: :destroy
   has_many :group_admins, dependent: :destroy
   has_many :admins, through: :group_admins, source: :user

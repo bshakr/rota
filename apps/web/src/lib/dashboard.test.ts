@@ -50,6 +50,7 @@ function member(overrides: Partial<Member> = {}): Member {
     contactable: true,
     sms_opted_out_at: null,
     access_token: "tok",
+    stand_in: null,
     ...overrides,
   };
 }

@@ -1,6 +1,7 @@
 # The single locked path for changing a shift's cover — the `covering_member` column.
 #
-# FOUR code paths write that column, and before this only one locked: a member handing a shift on or
+# These code paths write that column. Besides the four below, StandInStamp (via ShiftGenerator),
+# StandInStart and StandInEnd write it and follow the same lock rule. Before this only one locked: a member handing a shift on or
 # taking it back (MemberCoversController), an admin overriding it (Api::ShiftsController#update),
 # RotaRegenerator deleting and regenerating a rota's future shifts, and MemberRemoval clearing a
 # departing member's covers. They must not interleave. An unlocked read-check-update can lost-update a
@@ -47,7 +48,8 @@ class ShiftCover
       next if error
 
       before = shift.responsible_member
-      shift.update!(covering_member: to)
+      stamp = stamp_for(shift, to)
+      shift.update!(covering_member: stamp ? stamp.stand_in_member : to, stand_in: stamp)
       after = shift.responsible_member
       notices = Array(notify.call(shift, before, after)) if notify
     end
@@ -55,4 +57,15 @@ class ShiftCover
     Result.new(shift: shift, error: error, previous_responsible: before, new_responsible: after,
       notices: notices)
   end
+
+  # On a future turn whose assignee is absent for it, clearing the cover (or naming the stand-in)
+  # writes the stand-in's stamp rather than handing the turn back to someone who is away. Any other
+  # cover is a one-off and carries no stamp.
+  def self.stamp_for(shift, to)
+    return if shift.due_on <= shift.rota.group.today
+
+    stand_in = StandIn.absent_for(shift.assigned_member_id, shift.due_on)
+    stand_in if stand_in && (to.nil? || to.id == stand_in.stand_in_member_id)
+  end
+  private_class_method :stamp_for
 end

@@ -14,7 +14,7 @@ const ME = 1;
 let nextId = 500;
 
 function person(id: number, name: string, contactable = true): ScheduleMember {
-  return { id, name, contactable };
+  return { id, name, contactable, away_from: null };
 }
 
 function shift(partial: Partial<MemberShift> & { due_on: string }): MemberShift {
@@ -30,6 +30,7 @@ function shift(partial: Partial<MemberShift> & { due_on: string }): MemberShift 
     responsible_member: covering ?? assigned,
     can_assign_cover: true,
     can_cancel_cover: false,
+    stand_in: false,
     ...partial,
   };
 }
@@ -69,6 +70,7 @@ function schedule(
     shifts,
     events: [],
     dashboard_link: false,
+    away: null,
   };
 }
 
@@ -316,5 +318,20 @@ describe("rankCoverCandidates with a house calendar", () => {
     expect(ranked.away.map((c) => c.member.name)).toEqual(["Bob"]);
     expect(ranked.busy).toEqual([]);
     expect(ranked.away[0].weekShifts.map((s) => s.rota_name)).toEqual(["Bins"]);
+  });
+});
+
+describe("stand-ins in the cover candidates", () => {
+  it("leaves out anyone absent for the turn, and keeps them for turns before their stand-in", () => {
+    const raph = { ...person(2, "Raph"), away_from: "2026-09-20" };
+    const ciara = person(3, "Ciara");
+    const before = shift({ due_on: "2026-09-19" });
+    const onStart = shift({ due_on: "2026-09-20" });
+    const sched = schedule([person(ME, "Alice"), raph, ciara], [before, onStart]);
+
+    const names = (s: MemberShift) =>
+      Object.values(rankCoverCandidates(s, sched)).flat().map((c) => c.member.name);
+    expect(names(before)).toContain("Raph");
+    expect(names(onStart)).toEqual(["Ciara"]);
   });
 });

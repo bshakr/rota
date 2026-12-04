@@ -6,6 +6,7 @@ import type { Shift } from "@/lib/api/types";
 import { formatShiftDate, relativeDay } from "@/lib/date";
 import { initials } from "@/lib/format";
 
+import { coverPhrase } from "../../shifts/cover-options";
 import { dayStringToDisplayDate } from "../rota-logic";
 
 const PREVIEW_COUNT = 6;
@@ -46,7 +47,7 @@ export function UpcomingShifts({ shifts, todayDay }: { shifts: Shift[]; todayDay
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate">{shift.responsible_member.name}</span>
               {shift.covered ? (
-                <Badge variant="secondary">covering {shift.assigned_member.name}</Badge>
+                <Badge variant="secondary">{coverPhrase(shift)}</Badge>
               ) : null}
             </span>
             <span className="shrink-0 text-xs text-muted-foreground">

@@ -1,4 +1,4 @@
-import type { MemberScheduleResponse, MemberShift } from "@/lib/api/types";
+import type { MemberScheduleResponse, MemberShift, ScheduleMember } from "@/lib/api/types";
 import type { FeedEvent } from "@/lib/calendar-view";
 import type { DayRow as LibDayRow } from "@/lib/day-rows";
 import { buildDayRows, dateRangeLabel, eventsByDay } from "@/lib/day-rows";
@@ -82,9 +82,17 @@ export function shiftInvolves(shift: MemberShift, memberId: number): boolean {
   return shift.assigned_member.id === memberId || shift.covering_member?.id === memberId;
 }
 
+/**
+ * `shiftInvolves` for the viewer, plus a turn they can take back without being on it: a
+ * stand-in who handed one of the absent member's turns on.
+ */
+export function viewerInvolved(shift: MemberShift, viewerId: number): boolean {
+  return shiftInvolves(shift, viewerId) || shift.can_cancel_cover;
+}
+
 /** Whether one shift survives the current filter. The two halves combine with AND. */
 export function matchesFilter(shift: MemberShift, filter: FeedFilter, viewerId: number): boolean {
-  if (filter.rota.kind === "me" && !shiftInvolves(shift, viewerId)) return false;
+  if (filter.rota.kind === "me" && !viewerInvolved(shift, viewerId)) return false;
   if (filter.rota.kind === "rota" && shift.rota_id !== filter.rota.rotaId) return false;
   if (filter.personId !== null && !shiftInvolves(shift, filter.personId)) return false;
   return true;
@@ -208,6 +216,7 @@ export function nextShiftByMember(schedule: MemberScheduleResponse): Map<number,
 export type NextUp =
   | { kind: "shift"; shift: MemberShift; then: MemberShift[] }
   | { kind: "handed-off"; shift: MemberShift; to: string }
+  | { kind: "stood-in"; shift: MemberShift; by: string }
   | { kind: "nothing" };
 
 /** How many further turns the card names in its "Then …" line. */
@@ -230,10 +239,27 @@ export function nextUp(
   // about is the one arriving next.
   for (const shift of upcoming(schedule)) {
     const to = shift.covering_member;
-    if (to && shift.assigned_member.id === memberId) {
-      return { kind: "handed-off", shift, to: to.name };
+    const handedOn =
+      shift.assigned_member.id === memberId ||
+      (memberId === schedule.member.id && shift.can_cancel_cover);
+    if (to && handedOn) {
+      // While the viewer is away, a one-off cover on their turn was arranged by their stand-in.
+      const viewerAway =
+        memberId === schedule.member.id &&
+        schedule.away !== null &&
+        compareCivil(shift.due_on, schedule.away.since) >= 0;
+      return shift.stand_in || viewerAway
+        ? { kind: "stood-in", shift, by: to.name }
+        : { kind: "handed-off", shift, to: to.name };
     }
   }
 
   return { kind: "nothing" };
+}
+
+/** Housemates whose stand-in has started by `today`, so the people lists can mark them away. */
+export function standInAwayIds(members: ScheduleMember[], today: string): number[] {
+  return members
+    .filter((member) => member.away_from !== null && compareCivil(member.away_from, today) <= 0)
+    .map((member) => member.id);
 }

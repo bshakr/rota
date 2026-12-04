@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -198,12 +198,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
     t.datetime "created_at", null: false
     t.date "due_on", null: false
     t.bigint "rota_id", null: false
+    t.bigint "stand_in_id"
     t.datetime "updated_at", null: false
     t.index ["assigned_member_id"], name: "index_shifts_on_assigned_member_id"
     t.index ["covering_member_id"], name: "index_shifts_on_covering_member_id"
     t.index ["due_on"], name: "index_shifts_on_due_on"
     t.index ["rota_id", "due_on"], name: "index_shifts_on_rota_id_and_due_on", unique: true
+    t.index ["stand_in_id"], name: "index_shifts_on_stand_in_id"
     t.check_constraint "covering_member_id IS NULL OR covering_member_id <> assigned_member_id", name: "shifts_cover_differs_from_assignee"
+    t.check_constraint "stand_in_id IS NULL OR covering_member_id IS NOT NULL", name: "shifts_stand_in_has_cover"
   end
 
   create_table "sign_ins", force: :cascade do |t|
@@ -242,10 +245,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
     t.index ["shift_id", "rota_reminder_id"], name: "index_sms_messages_on_reminder_idempotency", unique: true, where: "(((kind)::text = 'reminder'::text) AND (rota_reminder_id IS NOT NULL))"
     t.index ["shift_id"], name: "index_sms_messages_on_shift_id"
     t.index ["twilio_sid"], name: "index_sms_messages_on_twilio_sid", unique: true
+    t.check_constraint "(kind::text = ANY (ARRAY['member_login'::character varying, 'stand_in_welcome'::character varying]::text[])) AND shift_id IS NULL AND days_before IS NULL OR (kind::text <> ALL (ARRAY['member_login'::character varying, 'stand_in_welcome'::character varying]::text[])) AND shift_id IS NOT NULL", name: "sms_messages_shift_for_kind"
     t.check_constraint "kind::text <> 'reminder'::text OR days_before IS NOT NULL", name: "sms_messages_reminder_has_days_before"
-    t.check_constraint "kind::text = 'member_login'::text AND shift_id IS NULL AND days_before IS NULL OR kind::text <> 'member_login'::text AND shift_id IS NOT NULL", name: "sms_messages_shift_for_kind"
-    t.check_constraint "kind::text = ANY (ARRAY['reminder'::character varying, 'cover_notice'::character varying, 'member_login'::character varying]::text[])", name: "sms_messages_kind_known"
+    t.check_constraint "kind::text = ANY (ARRAY['reminder'::character varying, 'cover_notice'::character varying, 'member_login'::character varying, 'stand_in_welcome'::character varying]::text[])", name: "sms_messages_kind_known"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'sending'::character varying, 'sent'::character varying, 'delivered'::character varying, 'failed'::character varying]::text[])", name: "sms_messages_status_known"
+  end
+
+  create_table "stand_ins", force: :cascade do |t|
+    t.bigint "absent_member_id", null: false
+    t.datetime "created_at", null: false
+    t.boolean "created_stand_in_member", null: false
+    t.date "ended_on"
+    t.bigint "group_id", null: false
+    t.bigint "stand_in_member_id", null: false
+    t.date "starts_on", null: false
+    t.datetime "updated_at", null: false
+    t.index ["absent_member_id"], name: "index_stand_ins_on_absent_member_id"
+    t.index ["absent_member_id"], name: "index_stand_ins_one_open_per_absent_member", unique: true, where: "(ended_on IS NULL)"
+    t.index ["group_id"], name: "index_stand_ins_on_group_id"
+    t.index ["stand_in_member_id"], name: "index_stand_ins_on_stand_in_member_id"
+    t.index ["stand_in_member_id"], name: "index_stand_ins_one_open_per_stand_in_member", unique: true, where: "(ended_on IS NULL)"
+    t.check_constraint "stand_in_member_id <> absent_member_id", name: "stand_ins_members_differ"
   end
 
   create_table "users", force: :cascade do |t|
@@ -276,8 +296,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   add_foreign_key "shifts", "members", column: "assigned_member_id"
   add_foreign_key "shifts", "members", column: "covering_member_id"
   add_foreign_key "shifts", "rotas"
+  add_foreign_key "shifts", "stand_ins"
   add_foreign_key "sign_ins", "users"
   add_foreign_key "sms_messages", "members"
   add_foreign_key "sms_messages", "rota_reminders", on_delete: :nullify
   add_foreign_key "sms_messages", "shifts"
+  add_foreign_key "stand_ins", "groups"
+  add_foreign_key "stand_ins", "members", column: "absent_member_id"
+  add_foreign_key "stand_ins", "members", column: "stand_in_member_id"
 end

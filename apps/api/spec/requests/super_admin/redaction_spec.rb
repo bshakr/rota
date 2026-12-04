@@ -22,7 +22,7 @@ RSpec.describe "Super admin redaction" do
 
     members.each_with_index { |member, index| create(:rota_position, rota: rota, member: member, position: index) }
 
-    # A reminder, a cover notice and a personal link: the three kinds of text there are, each sent
+    # A reminder, a cover notice, a personal link and a stand-in welcome: every kind of text, each sent
     # by the real job so the body in the database is the body a phone would have received.
     members.each_with_index do |member, index|
       shift = create(:shift, rota: rota, assigned_member: member, due_on: Date.current + index + 1)
@@ -32,6 +32,9 @@ RSpec.describe "Super admin redaction" do
     cover_shift = create(:shift, rota: rota, assigned_member: members.first, due_on: Date.current + 30)
     send_now(create(:sms_message, :cover_notice, shift: cover_shift, member: members.second))
     send_now(SmsMessage.create!(member: members.third, kind: :member_login))
+    StandIn.create!(group: group, absent_member: members.first, stand_in_member: members.second,
+      starts_on: Date.current + 1, created_stand_in_member: false)
+    send_now(SmsMessage.create!(member: members.second, kind: :stand_in_welcome))
 
     # And then one of those reminders comes back failed — marked after the send, so it keeps the
     # body a phone would have received, magic link and all.
@@ -67,7 +70,7 @@ RSpec.describe "Super admin redaction" do
 
   it "sent texts that really do carry a magic link, or this spec proves nothing" do
     expect(SmsMessage.pluck(:body)).to all(include("/s/"))
-    expect(SmsMessage.count).to eq(5)
+    expect(SmsMessage.count).to eq(6)
     expect(SmsMessage.pluck(:status).uniq).to match_array(%w[sent failed])
   end
 

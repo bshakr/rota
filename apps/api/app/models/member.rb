@@ -24,6 +24,10 @@ class Member < ApplicationRecord
 
   has_many :sms_messages, dependent: :destroy
 
+  # At most one of each is open (partial unique indexes), and never both at once (StandIn's no-chains rule).
+  has_one :open_absence, -> { open }, class_name: "StandIn", foreign_key: :absent_member_id, inverse_of: false
+  has_one :open_stand_in, -> { open }, class_name: "StandIn", foreign_key: :stand_in_member_id, inverse_of: false
+
   scope :active, -> { where(active: true) }
   # Everyone the system is still allowed to text. The reminder sweep and the cover flow both
   # narrow to this, so "inactive" and "opted out" are handled in one place rather than two.

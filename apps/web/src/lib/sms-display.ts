@@ -59,7 +59,7 @@ export const FAILED_ROW = "bg-blush/25 hover:bg-blush/40";
  * ONE list each, because a filter bar offering a value the page then validates
  * away is a control that silently does nothing. The order here is the order the
  * menu shows: statuses run from the happy end to the failed one, kinds from the
- * text a housemate asked for to the two the rotas send.
+ * text a housemate asked for to the ones the house sends.
  *
  * Statuses are the five `SmsMessage::STATUSES` Rails writes. `statusDisplay`
  * above still tolerates a status that is not on this list — a new carrier state
@@ -78,6 +78,7 @@ export const SMS_KIND_OPTIONS: readonly { value: SmsKind; label: string }[] = [
   { value: "member_login", label: "Personal link" },
   { value: "reminder", label: "Reminder" },
   { value: "cover_notice", label: "Cover notice" },
+  { value: "stand_in_welcome", label: "Stand-in welcome" },
 ];
 
 const STATUS_VALUES = new Set<string>(SMS_STATUS_OPTIONS.map((option) => option.value));
@@ -109,6 +110,12 @@ const KIND_LABELS: Record<string, string> = Object.fromEntries(
  */
 export function kindDisplay(kind: SmsKind | string): string {
   return KIND_LABELS[kind] ?? kind;
+}
+
+/** What a text with no shift is about, for the column that otherwise names the rota and day. */
+export function shiftlessDisplay(kind: SmsKind | string): { title: string; subtitle: string | null } {
+  if (kind === "stand_in_welcome") return { title: "Stand-in welcome", subtitle: "Stand-in set up" };
+  return { title: "Personal link", subtitle: null };
 }
 
 /**
@@ -146,6 +153,7 @@ const SENTINELS: Record<string, string> = {
     "The text could not be sent before the shift's day was over, so it was dropped rather than sent late.",
   login_link_stale:
     "The personal link could not be sent within 15 minutes of being requested, so it was dropped rather than sent late.",
+  stand_in_ended: "The stand-in ended before this welcome text was sent, so nothing was sent.",
   internal_error:
     "Something failed unexpectedly on our side while sending. That is us, not the carrier, so it is worth retrying.",
 };

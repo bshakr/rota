@@ -7,6 +7,10 @@
 - **A housemate who also helps run the house can open the dashboard from their own rota page.**
   The link appears only for housemates it has been switched on for, and the dashboard still asks
   them to sign in. [#78](https://github.com/bshakr/rota/pull/78)
+- **A temporary housemate can stand in for someone who is away.** An admin sets it up from the
+  members screen. The stand-in gets the away housemate's turns and reminders in every rota until
+  the admin ends it, and nobody else's turns move.
+  [#81](https://github.com/bshakr/rota/pull/81)
 
 ### Changed
 

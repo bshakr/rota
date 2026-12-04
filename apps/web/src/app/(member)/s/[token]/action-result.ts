@@ -1,6 +1,19 @@
 import type { ApiErrorBody } from "@/lib/api/errors";
 import type { MemberShift } from "@/lib/api/types";
 
+// Rails sends its own message for these; this is the fallback if it ever doesn't.
+const STAND_IN_COVER_MESSAGES: Record<string, string> = {
+  cover_away: "That housemate is away for this turn.",
+  stand_in_turn:
+    "Someone is standing in for this turn, so it can't be taken back. It can still be handed on.",
+  away_for_turn: "You're away, so your stand-in looks after this turn.",
+};
+
+/** The sentence to toast when a cover rejection arrives without a message of its own. */
+export function coverErrorFallback(error: ApiErrorBody, fallback: string): string {
+  return STAND_IN_COVER_MESSAGES[error.error] ?? fallback;
+}
+
 /**
  * What a cover mutation returns to the client. The member API client is
  * `server-only` and every call carries the magic-link token, so the interactive

@@ -21,11 +21,14 @@ function response(dashboardLink: boolean): MemberScheduleResponse {
     today: "2026-07-18",
     timezone: "Europe/London",
     member: { id: 1, name: "Alice Smith" },
-    members: [{ id: 1, name: "Alice Smith", contactable: true }],
+    members: [
+      { id: 1, name: "Alice Smith", contactable: true, away_from: null },
+    ],
     rotas: [],
     shifts: [],
     events: [],
     dashboard_link: dashboardLink,
+    away: null,
   };
 }
 

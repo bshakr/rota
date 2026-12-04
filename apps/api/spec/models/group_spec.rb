@@ -246,6 +246,16 @@ RSpec.describe Group do
   end
 
   describe "destroying" do
+    it "clears its stand-ins too, stamped shifts included" do
+      rota = create(:rota, :with_roster)
+      raph, sam = rota.members.first(2)
+      stand_in = StandIn.create!(group: rota.group, absent_member: raph, stand_in_member: sam,
+        starts_on: Date.current, created_stand_in_member: false)
+      create(:shift, rota: rota, assigned_member: raph, covering_member: sam, stand_in: stand_in)
+
+      expect { rota.group.destroy! }.to change(StandIn, :count).by(-1).and change(Member, :count).by(-3)
+    end
+
     # Members cannot be destroyed while a shift still names them, so the group has to clear its
     # rotas — and therefore their shifts — before it can clear its members. That ordering is
     # declared in the model, and this is what holds it in place.

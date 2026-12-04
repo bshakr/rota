@@ -25,9 +25,10 @@ class RotaRegenerator
     @rota = rota
   end
 
-  # Call after the roster has been saved.
+  # Call after the roster has been saved. Stand-in stamps are derived, not agreed, so they go with
+  # the uncovered turns and ShiftGenerator reapplies them to wherever the absent member's turns fall.
   def roster_changed
-    regenerate(drops_covers: false) { future_shifts.uncovered }
+    regenerate(drops_covers: false) { future_shifts.uncovered.or(future_shifts.where.not(stand_in_id: nil)) }
   end
 
   # Call after the new `starts_on` / `interval_*` has been saved — and only once the admin has
@@ -43,7 +44,7 @@ class RotaRegenerator
   # already moved and the covers it is meant to name are attached to a series that no longer
   # exists — it would still return an answer, just not the one anybody asked for.
   def schedule_change_warning
-    { future_shifts: future_shifts.count, dropped_covers: cover_summaries(future_shifts.covered) }
+    { future_shifts: future_shifts.count, dropped_covers: cover_summaries(future_shifts.one_off_covered) }
   end
 
   private
@@ -58,15 +59,12 @@ class RotaRegenerator
     # One transaction, because a delete that lands without its regenerate leaves a hole in the
     # schedule and nobody assigned to clean. One row lock, because two admins saving at once would
     # otherwise interleave their deletes and inserts into a series that is neither of theirs.
-    #
-    # ShiftGenerator on its own needs neither — ON CONFLICT DO NOTHING is what makes the daily
-    # top-up safe to run concurrently. It is deleting that has to be serialised.
+    # ShiftGenerator re-takes the same lock, a no-op here.
     rota.with_lock do
       doomed = yield
-      # Only a schedule change can drop a cover. On the roster path `doomed` is already filtered to
-      # `.uncovered`, so asking it for its covers can only ever return nothing — the empty list is
-      # the guarantee that rule makes, by construction rather than by luck.
-      dropped = drops_covers ? cover_summaries(doomed.covered) : []
+      # Only a schedule change can drop a cover. Stand-in stamps are never listed: nothing is lost,
+      # because ShiftGenerator reapplies them after the rebuild.
+      dropped = drops_covers ? cover_summaries(doomed.one_off_covered) : []
       # `destroy_all`, not `delete_all`. sms_messages carries a plain foreign key on shift_id with
       # no cascade, so a shift whose reminder has already gone out cannot simply be deleted —
       # Postgres would refuse. The bound is one rota's 90-day window, so the row-at-a-time cost is

@@ -19,18 +19,22 @@ class ShiftGenerator
 
   # Returns the number of shifts actually inserted.
   #
-  # Idempotent, and safe to run concurrently with itself — which is what lets the daily top-up job,
-  # a rota edit and a retry all fire at once without coordinating.
+  # Idempotent. It takes the rota row lock because it then applies stand-in stamps, which write the
+  # cover column (see ShiftCover for the lock rule); a caller already holding the lock re-locks as a
+  # no-op. Stamps are applied even when nothing was inserted, so the daily top-up heals a missed one.
   def call
-    rows = missing_rows
-    return 0 if rows.empty?
+    rota.with_lock do
+      rows = missing_rows
 
-    # `insert_all`, NOT `upsert_all`. Passing `unique_by` turns a conflict on (rota_id, due_on)
-    # into ON CONFLICT DO NOTHING, so an existing row is left exactly as it stands — same
-    # assignee, same cover, same timestamps. This one clause is what actually enforces the
-    # immutable-history guarantee. An upsert would happily rewrite last month's assignee and
-    # quietly destroy the record of who really cleaned.
-    Shift.insert_all(rows, unique_by: %i[rota_id due_on], record_timestamps: true).length
+      # `insert_all`, NOT `upsert_all`. Passing `unique_by` turns a conflict on (rota_id, due_on)
+      # into ON CONFLICT DO NOTHING, so an existing row is left exactly as it stands — same
+      # assignee, same cover, same timestamps. This one clause is what actually enforces the
+      # immutable-history guarantee. An upsert would happily rewrite last month's assignee and
+      # quietly destroy the record of who really cleaned.
+      inserted = rows.empty? ? 0 : Shift.insert_all(rows, unique_by: %i[rota_id due_on], record_timestamps: true).length
+      StandInStamp.apply(rota)
+      inserted
+    end
   end
 
   # The far edge of the window, on the group's own calendar rather than the server's. See

@@ -74,7 +74,7 @@ export const FUNNEL_UNITS = ["views", "users", "houses"] as const;
  * that constant, so a fourth kind appears here as a missing key rather than
  * silently falling out of the chart.
  */
-export const TEXT_KINDS = ["reminder", "cover_notice", "member_login"] as const;
+export const TEXT_KINDS = ["reminder", "cover_notice", "member_login", "stand_in_welcome"] as const;
 export type TextKind = (typeof TEXT_KINDS)[number];
 
 /** The weekly series the usage half draws, as the payload spells them. */
@@ -144,6 +144,7 @@ const weekSchema = z.object({
     reminder: count,
     cover_notice: count,
     member_login: count,
+    stand_in_welcome: count,
   }),
   texts_delivered: count,
   texts_failed: count,

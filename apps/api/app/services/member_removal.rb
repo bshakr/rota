@@ -9,7 +9,7 @@
 #   - Turns they were ASSIGNED (and nobody is covering). These get redistributed to the people who
 #     remain, by regenerating each rota's roster. The rotation itself moves on.
 #   - Covers they had AGREED to take for other people. These are undone: the shift reverts to whoever
-#     it was assigned to. This is the case the ticket calls out by name — a cover is an agreement
+#     it was assigned to (or to that person's stand-in, if they are away for it). This is the case the ticket calls out by name — a cover is an agreement
 #     made over dinner, not a slot in a rotation, and it has to be named when it is torn up.
 #
 # Shifts they are assigned but somebody else is covering are left alone: the person responsible is
@@ -18,7 +18,8 @@
 class MemberRemoval
   # `reassigned` and `dropped_covers` are the two enumerations the admin sees. Both are resolved to
   # names, not ids alone — this ends up in a sentence a human reads.
-  Result = Data.define(:reassigned, :dropped_covers)
+  # `ended_stand_in` is the stand-in this removal ended first (the member was away or standing in), or nil.
+  Result = Data.define(:reassigned, :dropped_covers, :ended_stand_in)
 
   def initialize(member)
     @member = member
@@ -28,19 +29,36 @@ class MemberRemoval
 
   def call
     Member.transaction do
+      StandIn.lock_rotas!(group)          # house lock, then every rota ascending, before anything is read
+      ended = end_open_stand_in           # read under those locks, so a start cannot commit unseen
       lock_affected_rotas!                # take the rota locks BEFORE any shift, in id order
       to_reassign = pending_assignments   # snapshot BEFORE the roster moves them
       dropped = drop_future_covers        # undo the agreements, and name them
       regenerate_affected_rosters         # remove from rosters, redistribute the assigned turns
+      restamp(dropped)
       @member.update!(active: false)
 
-      Result.new(reassigned: resolve(to_reassign), dropped_covers: dropped)
+      Result.new(reassigned: resolve(to_reassign), dropped_covers: dropped, ended_stand_in: ended)
     end
   end
 
   private
 
   attr_reader :member, :group, :today
+
+  # The member is away or standing in. Ending keeps the stand-in housemate; if that is who is being
+  # removed, this removal does it.
+  def end_open_stand_in
+    stand_in = StandIn.open.where(absent_member_id: member.id).or(StandIn.open.where(stand_in_member_id: member.id)).first
+    return if stand_in.nil?
+
+    StandInEnd.new(stand_in, stand_in_member_leaves: false).call.stand_in
+  end
+
+  # A dropped cover on the turn of someone who is away goes to their stand-in, not back to them.
+  def restamp(dropped)
+    Rota.where(id: dropped.map { |cover| cover[:rota_id] }.uniq).find_each { |rota| StandInStamp.apply(rota) }
+  end
 
   # Every writer of a shift's cover takes the shift's rota lock before the shift itself, in the same
   # rota -> shift order, so none of them can deadlock (see ShiftCover). This service writes covers —
@@ -86,18 +104,10 @@ class MemberRemoval
   def drop_future_covers
     covered = future_shifts.where(covering_member_id: member.id).includes(:rota, :assigned_member).to_a
 
-    summaries = covered.map do |shift|
-      {
-        shift_id: shift.id,
-        rota_id: shift.rota_id,
-        rota_name: shift.rota.name,
-        due_on: shift.due_on,
-        reverts_to_member_id: shift.assigned_member_id,
-        reverts_to_member_name: shift.assigned_member.name
-      }
-    end
+    summaries = covered.map { |shift| StandIn.reverted_cover_summary(shift) }
 
-    Shift.where(id: covered.map(&:id)).update_all(covering_member_id: nil) if covered.any?
+    # The stamp goes with the cover: a stamp with no cover violates shifts_stand_in_has_cover.
+    Shift.where(id: covered.map(&:id)).update_all(covering_member_id: nil, stand_in_id: nil) if covered.any?
     summaries
   end
 

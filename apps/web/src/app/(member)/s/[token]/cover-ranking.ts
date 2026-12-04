@@ -77,7 +77,7 @@ export function rankCoverCandidates(
   const excluded = new Set([schedule.member.id, shift.assigned_member.id]);
 
   const candidates: CoverCandidate[] = schedule.members
-    .filter((member) => !excluded.has(member.id))
+    .filter((member) => !excluded.has(member.id) && !absentForTurn(member, shift))
     .map((member) => {
       const theirs = schedule.shifts.filter(
         (other) => other.id !== shift.id && other.responsible_member.id === member.id,
@@ -117,6 +117,11 @@ export function rankCoverCandidates(
       .sort(byLoadThenName),
     unavailable: candidates.filter((c) => !c.member.contactable).sort(byLoadThenName),
   };
+}
+
+/** A stand-in covers this person's turns from `away_from`; the API refuses them as a cover. */
+function absentForTurn(member: ScheduleMember, shift: MemberShift): boolean {
+  return member.away_from !== null && shift.due_on >= member.away_from;
 }
 
 /**

@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { toast } from "sonner";
 
 import type { CoverCandidate } from "@/app/(member)/s/[token]/cover-ranking";
+import { coverErrorFallback } from "@/app/(member)/s/[token]/action-result";
 import { rankCoverCandidates, selectableCandidates } from "@/app/(member)/s/[token]/cover-ranking";
 import type { AssignAction } from "@/app/(member)/s/[token]/use-shift-updates";
 import { runAction } from "@/app/(member)/s/[token]/use-shift-updates";
@@ -140,7 +141,7 @@ export function HandOffSheet({
     if (!result.ok) {
       // A human sentence, never a code. Stay open so they can pick someone else, e.g.
       // if that person just opted out.
-      toastApiError(result.error, "Couldn't send that just now. Try again.");
+      toastApiError(result.error, coverErrorFallback(result.error, "Couldn't send that just now. Try again."));
       return;
     }
     onUpdated(result.shift);

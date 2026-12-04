@@ -379,6 +379,8 @@ export const TEXT_KIND_SERIES: ReadonlyArray<{
   // "Reminder lilac": grape is lilac's loud cut, the same hue at the lightness a
   // chart mark needs. A sticker pastel here would sit at 1.09:1 on the track.
   { kind: "reminder", label: "Reminders", tone: "grape" },
+  // Mint sits between grape and peach so it shares an edge with neither sky nor a near hue.
+  { kind: "stand_in_welcome", label: "Stand-in welcomes", tone: "mint" },
   { kind: "member_login", label: "Personal links", tone: "peach" },
   { kind: "cover_notice", label: "Cover notices", tone: "sky" },
 ];

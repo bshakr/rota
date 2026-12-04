@@ -6,10 +6,10 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { getGroup, listMembers, listRotas, listShifts } from "@/lib/api/admin";
-import type { MemberRef } from "@/lib/api/types";
 import { compareCivil, groupToday, isFutureOrToday } from "@/lib/group-dates";
 
 import { ShiftsBoard, type RotaShifts } from "./_components/shifts-board";
+import { coverMembers } from "./cover-options";
 
 export const metadata: Metadata = { title: "Shifts" };
 
@@ -41,10 +41,7 @@ export default async function ShiftsPage() {
     }))
     .filter((rota) => rota.shifts.length > 0);
 
-  // Active members are the only ones the API will accept as a cover.
-  const coverableMembers: MemberRef[] = members
-    .filter((member) => member.active)
-    .map((member) => ({ id: member.id, name: member.name }));
+  const coverableMembers = coverMembers(members);
 
   return (
     <>

@@ -3,7 +3,7 @@ module Api
   # id from another house resolves to 404 rather than anyone else's phone number.
   class MembersController < BaseController
     def index
-      members = group_scope(:members).order(:name)
+      members = group_scope(:members).includes(*MemberSerializer::PRELOADS).order(:name)
       render json: { members: MemberSerializer.many(members) }
     end
 
@@ -32,7 +32,8 @@ module Api
       render json: {
         member: MemberSerializer.one(member.reload),
         reassigned_shifts: result.reassigned,
-        dropped_covers: result.dropped_covers
+        dropped_covers: result.dropped_covers,
+        ended_stand_in: StandInSerializer.one(result.ended_stand_in)
       }
     end
 

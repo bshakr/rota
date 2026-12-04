@@ -26,6 +26,7 @@ function shift(partial: Partial<MemberShift> = {}): MemberShift {
     responsible_member: covering ?? assigned,
     can_assign_cover: false,
     can_cancel_cover: false,
+    stand_in: false,
     ...partial,
   };
 }
@@ -65,3 +66,29 @@ describe("shiftStateFor", () => {
   });
 });
 
+
+describe("stamped turns", () => {
+  const raph = { id: 2, name: "Raph" };
+  const sam = { id: 3, name: "Sam" };
+  const stamped: MemberShift = {
+    id: 9,
+    rota_id: 1,
+    rota_name: "Bins",
+    due_on: "2026-12-08",
+    covered: true,
+    assigned_member: raph,
+    covering_member: sam,
+    responsible_member: sam,
+    can_assign_cover: true,
+    can_cancel_cover: false,
+    stand_in: true,
+  };
+
+  it("reads as standing in for the stand-in member", () => {
+    expect(shiftStateFor(stamped, sam.id)).toEqual({ kind: "standing-in", forName: "Raph" });
+  });
+
+  it("reads as stood in for, not handed off, for the absent member", () => {
+    expect(shiftStateFor(stamped, raph.id)).toEqual({ kind: "stood-in", by: "Sam" });
+  });
+});

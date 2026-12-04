@@ -34,6 +34,7 @@ import {
   isKnownSmsKind,
   isKnownSmsStatus,
   kindDisplay,
+  shiftlessDisplay,
   reminderTiming,
   statusDisplay,
 } from "@/lib/sms-display";
@@ -213,8 +214,8 @@ function MessageRows({ message: m }: { message: SmsMessage }) {
         <TableCell>{m.member.name}</TableCell>
         <TableCell>
           <div className="flex flex-col">
-            <span className="font-medium">{m.shift?.rota_name ?? "Personal link"}</span>
-            <span className="text-muted-foreground text-xs">{m.shift ? shiftDay(m.shift.due_on) : "Household entry"}</span>
+            <span className="font-medium">{m.shift?.rota_name ?? shiftlessDisplay(m.kind).title}</span>
+            <span className="text-muted-foreground text-xs">{m.shift ? shiftDay(m.shift.due_on) : (shiftlessDisplay(m.kind).subtitle ?? "Household entry")}</span>
           </div>
         </TableCell>
         <TableCell>
@@ -254,8 +255,8 @@ function MessageCard({ message: m }: { message: SmsMessage }) {
   return (
     <Card size="sm" className={failed ? FAILED_ROW : undefined}>
       <CardHeader>
-        <CardTitle className="text-sm">{m.shift?.rota_name ?? "Personal link"}</CardTitle>
-        <CardDescription>{m.shift ? shiftDay(m.shift.due_on) : "Household entry"}</CardDescription>
+        <CardTitle className="text-sm">{m.shift?.rota_name ?? shiftlessDisplay(m.kind).title}</CardTitle>
+        <CardDescription>{m.shift ? shiftDay(m.shift.due_on) : (shiftlessDisplay(m.kind).subtitle ?? "Household entry")}</CardDescription>
         <CardAction>
           <Badge variant={s.tone}>{s.label}</Badge>
         </CardAction>

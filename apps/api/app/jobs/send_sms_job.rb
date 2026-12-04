@@ -74,13 +74,17 @@ class SendSmsJob < ApplicationJob
 
     return skip_stale_login(message) if stale_login?(message)
 
+    return skip_ended_stand_in(message) if message.stand_in_welcome? && !welcome_still_current?(message)
+
     return skip_shift_day_over(message) if shift_day_over?(message)
 
-    template = message_template(message) unless message.member_login?
+    template = message_template(message) unless message.shiftless?
     return skip_removed_reminder(message) if message.reminder? && template.nil?
 
     body = if message.member_login?
       "Your Rota Monster personal link: #{Rails.configuration.x.sms.app_url}/s/#{message.member.access_token}\nKeep this link private. If you didn't request it, ignore this text."
+    elsif message.stand_in_welcome?
+      stand_in_welcome_body(message.member)
     else
       Sms::Renderer.for_shift(message.shift, template: template, member: message.member)
     end
@@ -190,6 +194,24 @@ class SendSmsJob < ApplicationJob
 
   def skip_stale_login(message)
     message.update!(status: :failed, error_code: SmsMessage::LOGIN_LINK_STALE)
+  end
+
+  def stand_in_welcome_body(member)
+    absent = member.open_stand_in.absent_member
+    "Hi #{member.name}, you're standing in for #{absent.name} at #{member.group.name}. " \
+      "Your turns and reminders are here: #{Rails.configuration.x.sms.app_url}/s/#{member.access_token}"
+  end
+
+  # The welcome is recorded in the same transaction that creates its stand-in, so a welcome older than
+  # the open stand-in belongs to an arrangement that has since ended.
+  def welcome_still_current?(message)
+    stand_in = message.member.open_stand_in
+    stand_in.present? && stand_in.created_at <= message.created_at
+  end
+
+  # Ended before the welcome went out: telling them they are standing in would be untrue.
+  def skip_ended_stand_in(message)
+    message.update!(status: :failed, error_code: SmsMessage::STAND_IN_ENDED)
   end
 
   # Inactive, or opted out. The sweep filters for `contactable?` too, but a member can opt out in

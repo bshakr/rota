@@ -9,6 +9,8 @@ class ShiftSerializer < ApplicationSerializer
       rota_id: record.rota_id,
       due_on: record.due_on,
       covered: record.covered?,
+      # The cover is a stand-in's stamp, not a one-off agreement between two housemates.
+      stand_in: record.stamped?,
       assigned_member: member(record.assigned_member),
       covering_member: member(record.covering_member),
       responsible_member: member(record.responsible_member)

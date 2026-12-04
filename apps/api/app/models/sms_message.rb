@@ -6,7 +6,12 @@
 # later moves the row to `delivered` or `failed`, so "I never got the text" is answerable with a
 # carrier status rather than a shrug.
 class SmsMessage < ApplicationRecord
-  KINDS = { reminder: "reminder", cover_notice: "cover_notice", member_login: "member_login" }.freeze
+  KINDS = {
+    reminder: "reminder", cover_notice: "cover_notice", member_login: "member_login",
+    stand_in_welcome: "stand_in_welcome"
+  }.freeze
+  # Kinds about a person rather than a turn; the database holds them to having no shift.
+  SHIFTLESS_KINDS = %w[member_login stand_in_welcome].freeze
   # `sending` is the claimed-but-not-yet-confirmed waypoint. SendSmsJob moves a row pending ->
   # sending in one atomic UPDATE before it calls Twilio, and sending -> sent only once the carrier
   # has accepted the message. A crash in between leaves the row `sending`, never `pending`, so it
@@ -26,17 +31,19 @@ class SmsMessage < ApplicationRecord
   # REMINDER_REMOVED: the admin deleted the reminder between the claim and the send. Nothing was sent.
   # SHIFT_DAY_OVER: a day-of or earlier reminder was still unsent when the shift's day ended.
   # LOGIN_LINK_STALE: a personal link was still unsent fifteen minutes after it was asked for.
+  # STAND_IN_ENDED: a stand-in welcome was still unsent when the stand-in ended.
   NOT_CONTACTABLE = "not_contactable".freeze
   REMINDER_REMOVED = "reminder_removed".freeze
   INVALID_TEMPLATE = "invalid_template".freeze
   INTERNAL_ERROR = "internal_error".freeze
   SHIFT_DAY_OVER = "shift_day_over".freeze
   LOGIN_LINK_STALE = "login_link_stale".freeze
+  STAND_IN_ENDED = "stand_in_ended".freeze
 
   belongs_to :shift, optional: true
-  validates :shift, presence: true, unless: :member_login?
-  validates :shift, absence: true, if: :member_login?
-  validates :days_before, absence: true, if: :member_login?
+  validates :shift, presence: true, unless: :shiftless?
+  validates :shift, absence: true, if: :shiftless?
+  validates :days_before, absence: true, if: :shiftless?
   belongs_to :member
   # Optional: the foreign key nullifies it when the admin deletes the reminder, and the log row stays.
   belongs_to :rota_reminder, optional: true
@@ -64,4 +71,8 @@ class SmsMessage < ApplicationRecord
   # charged" one — a message Twilio has no record of is marked asked with its price left null — so
   # this scope shrinks with every sweep instead of re-offering the same unanswerable rows forever.
   scope :awaiting_price, -> { where.not(twilio_sid: nil).where(price_fetched_at: nil) }
+
+  def shiftless?
+    SHIFTLESS_KINDS.include?(kind)
+  end
 end
