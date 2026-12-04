@@ -1,4 +1,5 @@
-import type { Member, Rota } from "@/lib/api/types";
+import type { GroupShift, Member, MemberStandIn, Rota } from "@/lib/api/types";
+import { formatCalendarDate } from "@/lib/date";
 
 // The view model the members screen renders, and the pure functions that build
 // it. Kept free of `server-only`, React and env access so it unit-tests in a
@@ -17,6 +18,10 @@ export interface MemberRow {
   rotaNames: string[];
   /** `${APP_URL}/s/<token>` — built server-side so the client never needs APP_URL to copy it. */
   magicLinkUrl: string;
+  /** Their open stand-in in either role, or null. */
+  standIn: MemberStandIn | null;
+  /** Rotas they are responsible for today. A stand-in never takes today's turn. */
+  turnsToday: string[];
 }
 
 export type MemberStatus = "active" | "opted_out" | "inactive";
@@ -58,8 +63,45 @@ export function buildMagicLink(appBaseUrl: string, token: string): string {
   return `${appBaseUrl.replace(/\/+$/, "")}/s/${token}`;
 }
 
-/** Compose the rows the client screen renders from the two API lists and the app origin. */
-export function toMemberRows(members: Member[], rotas: Rota[], appBaseUrl: string): MemberRow[] {
+/** The line under a member's name while they are in a stand-in, in either role. */
+export function standInLabel(standIn: MemberStandIn): string {
+  const day = formatCalendarDate(standIn.starts_on);
+  if (standIn.role === "stand_in") {
+    return `Standing in for ${standIn.absent_member.name} ${standIn.started ? "since" : "from"} ${day}`;
+  }
+  return standIn.started
+    ? `Away · ${standIn.stand_in_member.name} is standing in since ${day}`
+    : `${standIn.stand_in_member.name} stands in from ${day}`;
+}
+
+/** No chains: someone already away or standing in can't get a stand-in of their own. */
+export function canSetUpStandIn(row: MemberRow): boolean {
+  return row.active && row.standIn === null;
+}
+
+/** Housemates who could stand in for `absentId`, by the same rule. */
+export function standInCandidates(rows: MemberRow[], absentId: number): MemberRow[] {
+  return rows.filter((row) => row.id !== absentId && canSetUpStandIn(row));
+}
+
+/** Rota names of each member's turns due `today`, keyed on who is responsible. */
+export function turnsTodayByMemberId(shifts: GroupShift[], today: string): Map<number, string[]> {
+  const byMember = new Map<number, string[]>();
+  for (const shift of shifts) {
+    if (shift.due_on !== today) continue;
+    const id = shift.responsible_member.id;
+    byMember.set(id, [...(byMember.get(id) ?? []), shift.rota_name]);
+  }
+  return byMember;
+}
+
+/** Compose the rows the client screen renders from the API lists and the app origin. */
+export function toMemberRows(
+  members: Member[],
+  rotas: Rota[],
+  appBaseUrl: string,
+  turnsToday: Map<number, string[]> = new Map(),
+): MemberRow[] {
   const rotaNames = rotaNamesByMemberId(rotas);
   return members.map((member) => ({
     id: member.id,
@@ -69,5 +111,7 @@ export function toMemberRows(members: Member[], rotas: Rota[], appBaseUrl: strin
     contactable: member.contactable,
     rotaNames: rotaNames.get(member.id) ?? [],
     magicLinkUrl: buildMagicLink(appBaseUrl, member.access_token),
+    standIn: member.stand_in ?? null,
+    turnsToday: turnsToday.get(member.id) ?? [],
   }));
 }

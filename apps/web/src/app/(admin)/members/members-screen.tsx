@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { Copy, MoreHorizontal, Pencil, Plus, RotateCw, UserMinus, Users } from "lucide-react";
+import {
+  ArrowRightLeft,
+  Copy,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RotateCw,
+  Undo2,
+  UserMinus,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { toastApiError } from "@/lib/api/toast";
@@ -37,9 +47,18 @@ import {
 import { initials, nameList } from "@/lib/format";
 
 import { rotateMemberLinkAction } from "./actions";
-import { type MemberRow, type MemberStatus, memberStatus } from "./data";
+import {
+  canSetUpStandIn,
+  type MemberRow,
+  type MemberStatus,
+  memberStatus,
+  standInCandidates,
+  standInLabel,
+} from "./data";
+import { EndStandInDialog } from "./end-stand-in-dialog";
 import { MemberFormDialog } from "./member-form-dialog";
 import { RemoveMemberDialog } from "./remove-member-dialog";
+import { StandInDialog } from "./stand-in-dialog";
 
 // The one open dialog, if any. A single piece of state rather than four booleans
 // so two dialogs can never both think they're open, and each carries the member
@@ -49,7 +68,9 @@ type ActiveDialog =
   | { type: "add" }
   | { type: "edit"; member: MemberRow }
   | { type: "remove"; member: MemberRow }
-  | { type: "rotate"; member: MemberRow };
+  | { type: "rotate"; member: MemberRow }
+  | { type: "stand-in"; member: MemberRow }
+  | { type: "end-stand-in"; member: MemberRow };
 
 function StatusBadge({ status }: { status: MemberStatus }) {
   switch (status) {
@@ -73,6 +94,8 @@ function RowActions({
   onCopyLink,
   onRotate,
   onRemove,
+  onStandIn,
+  onEndStandIn,
 }: {
   row: MemberRow;
   /** Table rows are mouse targets (small); a card on a phone is a 44px thumb target. */
@@ -81,6 +104,8 @@ function RowActions({
   onCopyLink: () => void;
   onRotate: () => void;
   onRemove: () => void;
+  onStandIn: () => void;
+  onEndStandIn: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -99,6 +124,16 @@ function RowActions({
         <DropdownMenuItem onSelect={onRotate}>
           <RotateCw /> Rotate magic link
         </DropdownMenuItem>
+        {canSetUpStandIn(row) ? (
+          <DropdownMenuItem onSelect={onStandIn}>
+            <ArrowRightLeft /> Set up a stand-in
+          </DropdownMenuItem>
+        ) : null}
+        {row.standIn?.role === "absent" ? (
+          <DropdownMenuItem onSelect={onEndStandIn}>
+            <Undo2 /> End stand-in
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           <UserMinus /> Remove from house
@@ -108,7 +143,13 @@ function RowActions({
   );
 }
 
-export function MembersScreen({ members }: { members: MemberRow[] }) {
+/** "Away · Sam is standing in since 8 Dec", under the name, for either side of a stand-in. */
+function StandInLine({ row, className }: { row: MemberRow; className?: string }) {
+  if (!row.standIn) return null;
+  return <span className={className}>{standInLabel(row.standIn)}</span>;
+}
+
+export function MembersScreen({ members, today }: { members: MemberRow[]; today: string }) {
   const [dialog, setDialog] = React.useState<ActiveDialog>({ type: "none" });
   const close = () => setDialog({ type: "none" });
 
@@ -133,6 +174,8 @@ export function MembersScreen({ members }: { members: MemberRow[] }) {
       onCopyLink: () => void copyMagicLink(row),
       onRotate: () => setDialog({ type: "rotate", member: row }),
       onRemove: () => setDialog({ type: "remove", member: row }),
+      onStandIn: () => setDialog({ type: "stand-in", member: row }),
+      onEndStandIn: () => setDialog({ type: "end-stand-in", member: row }),
     };
   }
 
@@ -187,6 +230,10 @@ export function MembersScreen({ members }: { members: MemberRow[] }) {
                         </Avatar>
                         {row.name}
                       </span>
+                      <StandInLine
+                        row={row}
+                        className="text-muted-foreground mt-0.5 block pl-8 text-xs font-normal"
+                      />
                     </TableCell>
                     <TableCell className="text-muted-foreground tabular-nums">
                       {row.phone_e164}
@@ -223,8 +270,11 @@ export function MembersScreen({ members }: { members: MemberRow[] }) {
                     {row.active ? <RowActions triggerSize="icon-lg" {...actionsFor(row)} /> : null}
                   </CardAction>
                 </CardHeader>
-                <CardContent className="text-muted-foreground">
-                  {row.rotaNames.length ? `On ${nameList(row.rotaNames)}` : "Not on any rota yet"}
+                <CardContent className="text-muted-foreground space-y-1">
+                  <StandInLine row={row} className="text-foreground block" />
+                  <p>
+                    {row.rotaNames.length ? `On ${nameList(row.rotaNames)}` : "Not on any rota yet"}
+                  </p>
                 </CardContent>
               </Card>
             ))}
@@ -241,6 +291,19 @@ export function MembersScreen({ members }: { members: MemberRow[] }) {
       )}
 
       {dialog.type === "remove" && <RemoveMemberDialog member={dialog.member} onClose={close} />}
+
+      {dialog.type === "stand-in" && (
+        <StandInDialog
+          member={dialog.member}
+          candidates={standInCandidates(members, dialog.member.id)}
+          today={today}
+          onClose={close}
+        />
+      )}
+
+      {dialog.type === "end-stand-in" && dialog.member.standIn && (
+        <EndStandInDialog standIn={dialog.member.standIn} onClose={close} />
+      )}
 
       {rotateTarget && (
         <ConfirmDialog

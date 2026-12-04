@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { toastApiError } from "@/lib/api/toast";
-import type { MemberRemovalResponse } from "@/lib/api/types";
+import type { DroppedMemberCover, MemberRemovalResponse, ReassignedShift } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,25 +25,74 @@ import type { MemberRow } from "./data";
 // covers were handed back. The admin sees the consequence, not just the button.
 
 /** A date-only "YYYY-MM-DD" from the API, rendered in the group's zone. UTC-parsed so the day never slips. */
-function formatDay(due_on: string): string {
+export function formatDay(due_on: string): string {
   return formatLongDate(new Date(due_on));
 }
 
-function countLabel(n: number, singular: string, plural: string): string {
+export function countLabel(n: number, singular: string, plural: string): string {
   return `${n} ${n === 1 ? singular : plural}`;
 }
 
-function RotaList({ children }: { children: React.ReactNode }) {
+export function RotaList({ children }: { children: React.ReactNode }) {
   return <ul className="flex flex-col gap-2">{children}</ul>;
 }
 
 // One consequence, as a clay chip on the quiet fill: what moved, and where to.
-function OutcomeRow({ title, detail }: { title: string; detail: string }) {
+export function OutcomeRow({ title, detail }: { title: string; detail: string }) {
   return (
     <li className="bg-muted flex flex-col gap-0.5 rounded-xl p-3 shadow-xs">
       <span className="font-medium">{title}</span>
       <span className="text-muted-foreground">{detail}</span>
     </li>
+  );
+}
+
+/** The turns and covers that moved, as removal and ending a stand-in both report them. */
+export function MovedTurns({
+  reassigned,
+  dropped,
+}: {
+  reassigned: ReassignedShift[];
+  dropped: DroppedMemberCover[];
+}) {
+  return (
+    <>
+      {reassigned.length > 0 && (
+        <section>
+          <h3 className="mb-2 font-medium">
+            {countLabel(reassigned.length, "future turn reassigned", "future turns reassigned")}
+          </h3>
+          <RotaList>
+            {reassigned.map((shift) => (
+              <OutcomeRow
+                key={`${shift.rota_id}-${shift.due_on}`}
+                title={shift.rota_name}
+                detail={`${formatDay(shift.due_on)} · now ${
+                  shift.now_assigned_member_name ?? "no one, because the rota has no members left"
+                }`}
+              />
+            ))}
+          </RotaList>
+        </section>
+      )}
+
+      {dropped.length > 0 && (
+        <section>
+          <h3 className="mb-2 font-medium">
+            {countLabel(dropped.length, "cover released", "covers released")}
+          </h3>
+          <RotaList>
+            {dropped.map((cover) => (
+              <OutcomeRow
+                key={cover.shift_id}
+                title={cover.rota_name}
+                detail={`${formatDay(cover.due_on)} · back to ${cover.reverts_to_member_name}`}
+              />
+            ))}
+          </RotaList>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -95,44 +144,21 @@ export function RemoveMemberDialog({
             </DialogHeader>
 
             <div className="flex max-h-[50vh] flex-col gap-5 overflow-y-auto text-sm">
-              {outcome.reassigned_shifts.length > 0 && (
-                <section>
-                  <h3 className="mb-2 font-medium">
-                    {countLabel(outcome.reassigned_shifts.length, "future turn reassigned", "future turns reassigned")}
-                  </h3>
-                  <RotaList>
-                    {outcome.reassigned_shifts.map((shift) => (
-                      <OutcomeRow
-                        key={`${shift.rota_id}-${shift.due_on}`}
-                        title={shift.rota_name}
-                        detail={`${formatDay(shift.due_on)} · now ${
-                          shift.now_assigned_member_name ??
-                          "no one, because the rota has no members left"
-                        }`}
-                      />
-                    ))}
-                  </RotaList>
-                </section>
+              {outcome.ended_stand_in && (
+                <p>
+                  {outcome.ended_stand_in.stand_in_member.name}&apos;s stand-in for{" "}
+                  {outcome.ended_stand_in.absent_member.name} has ended.
+                </p>
               )}
 
-              {outcome.dropped_covers.length > 0 && (
-                <section>
-                  <h3 className="mb-2 font-medium">
-                    {countLabel(outcome.dropped_covers.length, "cover released", "covers released")}
-                  </h3>
-                  <RotaList>
-                    {outcome.dropped_covers.map((cover) => (
-                      <OutcomeRow
-                        key={cover.shift_id}
-                        title={cover.rota_name}
-                        detail={`${formatDay(cover.due_on)} · back to ${cover.reverts_to_member_name}`}
-                      />
-                    ))}
-                  </RotaList>
-                </section>
-              )}
+              <MovedTurns
+                reassigned={outcome.reassigned_shifts}
+                dropped={outcome.dropped_covers}
+              />
 
-              {outcome.reassigned_shifts.length === 0 && outcome.dropped_covers.length === 0 && (
+              {outcome.reassigned_shifts.length === 0 &&
+                outcome.dropped_covers.length === 0 &&
+                !outcome.ended_stand_in && (
                 <p className="text-muted-foreground">
                   No future turns or covers were affected. Nothing else changed.
                 </p>
@@ -158,6 +184,13 @@ export function RemoveMemberDialog({
                     <p>
                       They&apos;re currently on{" "}
                       <span className="text-foreground font-medium">{member.rotaNames.join(", ")}</span>.
+                    </p>
+                  )}
+                  {member.standIn && (
+                    <p>
+                      {member.standIn.role === "absent"
+                        ? `${member.standIn.stand_in_member.name}'s stand-in for ${member.name} ends first. ${member.standIn.stand_in_member.name} stays in the house.`
+                        : `Their stand-in for ${member.standIn.absent_member.name} ends first, so ${member.standIn.absent_member.name}'s turns go back to them.`}
                     </p>
                   )}
                   <p>This can&apos;t be undone. There is no reactivating a member.</p>

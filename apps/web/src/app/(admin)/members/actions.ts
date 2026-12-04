@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 
 import {
   createMember,
+  endStandIn,
   removeMember,
   rotateMemberLink,
+  startStandIn,
   updateMember,
 } from "@/lib/api/admin";
 import { type ApiErrorBody, isApiError } from "@/lib/api/errors";
-import type { MemberCreateParams, MemberUpdateParams } from "@/lib/api/types";
+import type { MemberCreateParams, MemberUpdateParams, StandInStartParams } from "@/lib/api/types";
 
 // The client half of this screen can't call the admin API directly — that client
 // is `server-only` and forwards the admin's access token, which must never reach
@@ -49,6 +51,14 @@ export async function updateMemberAction(id: number, params: MemberUpdateParams)
 /** Deactivation — the response enumerates the reassigned turns and dropped covers to show the admin. */
 export async function removeMemberAction(id: number) {
   return run(() => removeMember(id));
+}
+
+export async function startStandInAction(absentMemberId: number, params: StandInStartParams) {
+  return run(() => startStandIn(absentMemberId, params));
+}
+
+export async function endStandInAction(absentMemberId: number, standInMemberLeaves: boolean) {
+  return run(() => endStandIn(absentMemberId, { stand_in_member_leaves: standInMemberLeaves }));
 }
 
 export async function rotateMemberLinkAction(id: number) {

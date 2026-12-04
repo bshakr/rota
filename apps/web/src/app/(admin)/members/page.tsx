@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 
-import { listMembers, listRotas } from "@/lib/api/admin";
+import { getGroup, listGroupShifts, listMembers, listRotas } from "@/lib/api/admin";
+import { groupToday } from "@/lib/group-dates";
 
-import { toMemberRows } from "./data";
+import { toMemberRows, turnsTodayByMemberId } from "./data";
 import { MembersScreen } from "./members-screen";
 
 export const metadata: Metadata = { title: "Members" };
@@ -22,11 +23,22 @@ function appBaseUrl(): string {
 }
 
 export default async function MembersPage() {
-  // Both lists in one round trip: members carry the person, rotas carry which
-  // rosters each person sits on. A thrown ApiError falls through to error.tsx;
+  // One round trip: members carry the person (and any stand-in), rotas carry which
+  // rosters each person sits on, and today's shifts say whose turn today stays theirs. A thrown ApiError falls through to error.tsx;
   // a 401 re-auths inside the admin client before it ever gets here.
-  const [members, rotas] = await Promise.all([listMembers(), listRotas()]);
-  const rows = toMemberRows(members.members, rotas.rotas, appBaseUrl());
+  const [members, rotas, { group }, { shifts }] = await Promise.all([
+    listMembers(),
+    listRotas(),
+    getGroup(),
+    listGroupShifts(),
+  ]);
+  const today = groupToday(new Date(), group.timezone);
+  const rows = toMemberRows(
+    members.members,
+    rotas.rotas,
+    appBaseUrl(),
+    turnsTodayByMemberId(shifts, today),
+  );
 
-  return <MembersScreen members={rows} />;
+  return <MembersScreen members={rows} today={today} />;
 }
