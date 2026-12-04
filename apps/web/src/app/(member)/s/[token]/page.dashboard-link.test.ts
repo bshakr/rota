@@ -31,7 +31,9 @@ function response(dashboardLink: boolean): MemberScheduleResponse {
 
 async function render(dashboardLink: boolean): Promise<string> {
   vi.mocked(getMemberSchedule).mockResolvedValue(response(dashboardLink));
-  const tree = await MemberSchedulePage({ params: Promise.resolve({ token: TOKEN }) });
+  const tree = await MemberSchedulePage({
+    params: Promise.resolve({ token: TOKEN }),
+  });
 
   return renderToStaticMarkup(tree);
 }
@@ -41,7 +43,13 @@ describe("the house dashboard link on the member page", () => {
     const html = await render(true);
 
     expect(html).toContain("You help run this house.");
-    expect(html).toMatch(/<a href="\/dashboard"[^>]*>Open the house dashboard<\/a>/);
+    expect(html).toMatch(
+      /<a href="\/dashboard"[^>]*>Open the house dashboard<\/a>/,
+    );
+    // The page's own address is the member's credential, so the click must not carry it.
+    expect(html).toMatch(
+      /<a href="\/dashboard"[^>]*referrerpolicy="no-referrer"/i,
+    );
     expect(html).not.toContain(TOKEN);
   });
 

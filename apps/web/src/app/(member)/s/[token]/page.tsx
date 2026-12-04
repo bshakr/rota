@@ -79,7 +79,10 @@ export default async function MemberSchedulePage({
         <EmptyState
           icon={CloudOff}
           title="We couldn't load your rota"
-          description={apiErrorMessage(error, "This one's on us, not you. Try again in a moment.")}
+          description={apiErrorMessage(
+            error,
+            "This one's on us, not you. Try again in a moment.",
+          )}
         />
       );
     }
@@ -116,12 +119,18 @@ export default async function MemberSchedulePage({
           />
         </h1>
         <p className="text-muted-foreground mt-3 text-[0.9375rem] text-pretty">
-          {formatLongDate(civilDate(schedule.today))}. Here&apos;s what the whole house is up to.
+          {formatLongDate(civilDate(schedule.today))}. Here&apos;s what the
+          whole house is up to.
         </p>
         {schedule.dashboard_link && (
           <p className="text-muted-foreground mt-2 text-sm text-pretty">
             You help run this house.{" "}
-            <a href={DASHBOARD_HREF} className="underline underline-offset-4">
+            {/* This page's URL is the member's credential; keep it out of the Referer. */}
+            <a
+              href={DASHBOARD_HREF}
+              referrerPolicy="no-referrer"
+              className="underline underline-offset-4"
+            >
               Open the house dashboard
             </a>
           </p>
