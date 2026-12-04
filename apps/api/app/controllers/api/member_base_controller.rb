@@ -70,15 +70,34 @@ module Api
         rota_name: shift.rota.name,
         due_on: shift.due_on.iso8601,
         covered: shift.covered?,
+        stand_in: shift.stamped?,
         assigned_member: member_ref(shift.assigned_member),
         covering_member: shift.covering_member && member_ref(shift.covering_member),
         responsible_member: member_ref(shift.responsible_member),
         # The two cover rules, resolved for THIS member so the page can show the right button and
         # never offer an action the API would reject. Assign: rule 1, whoever is currently
-        # responsible may hand it on. Cancel: rule 2, the original assignee may take it back.
+        # responsible may hand it on. Cancel: rule 2, the original assignee (or their stand-in, while
+        # they are absent for the turn) may take back a one-off cover; a stamp cannot be taken back.
         can_assign_cover: future && shift.responsible_member.id == current_member.id,
-        can_cancel_cover: future && shift.covered? && shift.assigned_member_id == current_member.id
+        can_cancel_cover: future && shift.covered? && !shift.stamped? && taker_id(shift) == current_member.id
       }
+    end
+
+    # Who may take back a one-off cover on this turn.
+    def taker_id(shift)
+      stand_in = StandIn.absent_for(shift.assigned_member_id, shift.due_on, among: open_stand_ins)
+      stand_in ? stand_in.stand_in_member_id : shift.assigned_member_id
+    end
+
+    # The house's open stand-ins, loaded once per request.
+    def open_stand_ins
+      @open_stand_ins ||= StandIn.open.where(group_id: current_member.group_id).includes(:stand_in_member).to_a
+    end
+
+    # The date from which this member is absent for turns, so the page can leave them out of the
+    # candidates for those turns. Nil when they have no open stand-in.
+    def away_from(member)
+      open_stand_ins.find { |stand_in| stand_in.absent_member_id == member.id }&.starts_on&.iso8601
     end
 
     def member_ref(member)

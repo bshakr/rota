@@ -13,7 +13,7 @@ module Api
       render json: {
         member: member_ref(current_member),
         shifts: shifts.map { |shift| serialize_shift(shift, today: today) },
-        coverable_members: coverable_members.map { |member| member_ref(member) }
+        coverable_members: coverable_members.map { |member| member_ref(member).merge(away_from: away_from(member)) }
       }
     end
 

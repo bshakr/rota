@@ -27,6 +27,7 @@ module Api
         today: today.iso8601,
         timezone: group.timezone,
         member: member_ref(current_member),
+        away: away(today),
         members: members.select(&:active?).map { |member| schedule_member_ref(member) },
         rotas: rotas.map { |rota| { id: rota.id, name: rota.name } },
         shifts: upcoming_shifts(rotas, members, today).map { |shift| serialize_shift(shift, today: today) },
@@ -116,7 +117,15 @@ module Api
     # opted-out housemate is still shown (they live here) but cannot be handed a shift, because the
     # cover action would reject them.
     def schedule_member_ref(member)
-      member_ref(member).merge(contactable: member.contactable?)
+      member_ref(member).merge(contactable: member.contactable?, away_from: away_from(member))
+    end
+
+    # Set while this member is away: their open stand-in has started on the house's calendar.
+    def away(today)
+      stand_in = open_stand_ins.find { |row| row.absent_member_id == current_member.id && row.starts_on <= today }
+      return if stand_in.nil?
+
+      { stand_in_member: member_ref(stand_in.stand_in_member), since: stand_in.starts_on.iso8601 }
     end
   end
 end

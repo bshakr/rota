@@ -115,7 +115,7 @@ RSpec.describe "GET /api/member/schedule" do
 
       quiet = response.parsed_body["members"].find { |m| m["name"] == "Quiet" }
       expect(quiet).to eq("id" => Member.find_by(name: "Quiet").id, "name" => "Quiet",
-        "contactable" => false)
+        "contactable" => false, "away_from" => nil)
       expect(response.parsed_body["members"].find { |m| m["name"] == "Alice" }["contactable"]).to be(true)
     end
 
@@ -228,6 +228,7 @@ RSpec.describe "GET /api/member/schedule" do
         "rota_name" => "Kitchen",
         "due_on" => shift.due_on.iso8601,
         "covered" => false,
+        "stand_in" => false,
         "assigned_member" => { "id" => alice.id, "name" => "Alice" },
         "covering_member" => nil,
         "responsible_member" => { "id" => alice.id, "name" => "Alice" },
@@ -259,6 +260,7 @@ RSpec.describe "GET /api/member/schedule" do
         "rota_name" => "Kitchen",
         "due_on" => shift.due_on.iso8601,
         "covered" => true,
+        "stand_in" => false,
         "assigned_member" => { "id" => alice.id, "name" => "Alice" },
         "covering_member" => { "id" => gone.id, "name" => "Gone" },
         "responsible_member" => { "id" => gone.id, "name" => "Gone" },

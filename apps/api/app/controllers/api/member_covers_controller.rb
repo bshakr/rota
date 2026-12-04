@@ -19,7 +19,10 @@ module Api
       self_cover: "You can't hand a shift to yourself.",
       already_assignee: "That member is already assigned to this shift.",
       not_covered: "This shift isn't currently covered.",
-      not_original_assignee: "Only the original person for this shift can take it back."
+      not_original_assignee: "Only the original person for this shift can take it back.",
+      cover_away: "That housemate is away for this turn.",
+      stand_in_turn: "A stand-in is doing this turn, so it can't be taken back. It can still be handed on.",
+      away_for_turn: "You're away, so your stand-in looks after this turn."
     }.freeze
 
     def create
@@ -59,6 +62,7 @@ module Api
     # controller can enqueue the sends after the lock commits.
     def record_notices(shift, previous_responsible, new_responsible)
       affected = [ previous_responsible, new_responsible ].uniq - [ current_member ]
+      affected = affected.reject { |member| StandIn.absent_for(member.id, shift.due_on) }
       CoverNotice.record(shift: shift, to: affected)
     end
 
@@ -82,14 +86,19 @@ module Api
       # covering == assigned is nonsensical (it would be a cancel, not a hand-on) and the Shift model
       # rejects it outright; name it here so the caller gets a reason rather than a 500.
       return :already_assignee if cover.id == shift.assigned_member_id
+      return :cover_away if StandIn.absent_for(cover.id, shift.due_on)
 
       nil
     end
 
+    # A stamp cannot be taken back into nothing. While the assignee is absent for the turn, the one who
+    # may take back a one-off cover on it is their stand-in, and ShiftCover re-stamps it to them.
     def cancellation_error(shift)
       return :past_shift unless future?(shift)
       return :not_covered unless shift.covered?
-      return :not_original_assignee unless shift.assigned_member_id == current_member.id
+      return :stand_in_turn if shift.stamped?
+      return :away_for_turn if shift.assigned_member_id == current_member.id && StandIn.absent_for(current_member.id, shift.due_on)
+      return :not_original_assignee unless taker_id(shift) == current_member.id
 
       nil
     end

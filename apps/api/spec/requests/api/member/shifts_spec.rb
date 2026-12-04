@@ -94,8 +94,8 @@ RSpec.describe "GET /api/member/shifts" do
 
       names = response.parsed_body["coverable_members"].map { |member| member["name"] }
       expect(names).to contain_exactly("Bob", "Cara")
-      expect(response.parsed_body["coverable_members"]).to include("id" => bob.id, "name" => "Bob")
-      expect(response.parsed_body["coverable_members"]).to include("id" => cara.id, "name" => "Cara")
+      expect(response.parsed_body["coverable_members"]).to include("id" => bob.id, "name" => "Bob", "away_from" => nil)
+      expect(response.parsed_body["coverable_members"]).to include("id" => cara.id, "name" => "Cara", "away_from" => nil)
     end
 
     it "excludes inactive and opted-out members, who cannot be texted a cover notice" do
