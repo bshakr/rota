@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 import { setShiftCover } from "../actions";
+import { type CoverMember, coverOptions as optionsFor, coverPhrase, coverToast } from "../cover-options";
 
 /** One rota with its upcoming shifts, already filtered to the future and sorted. */
 export interface RotaShifts {
@@ -48,6 +49,9 @@ const GUARD_MESSAGES: Record<string, string> = {
   shift_in_the_past: "That shift is in the past now, so its cover can't be changed.",
   member_inactive: "That person has been deactivated, so they can't cover a shift.",
   member_not_found: "That person is no longer in the group.",
+  member_away: "That person is away for this turn, so they can't cover it.",
+  stand_in_turn_today:
+    "Today's turn belongs to a stand-in, so its cover can't be cleared. Pick someone else instead.",
 };
 
 // A covered turn wears the SKY wash: the "on its way to someone else" sticker at
@@ -71,7 +75,7 @@ export function ShiftsBoard({
   today,
 }: {
   rotas: RotaShifts[];
-  members: MemberRef[];
+  members: CoverMember[];
   today: string;
 }) {
   const todayDate = civilDate(today);
@@ -100,23 +104,10 @@ export function ShiftsBoard({
       return;
     }
     setById((prev) => ({ ...prev, [shift.id]: result.shift }));
-    toast.success(
-      result.shift.covered
-        ? `${result.shift.covering_member?.name} is now covering.`
-        : "Cover cleared.",
-    );
+    toast.success(coverToast(result.shift, next === null));
   }
 
-  // Who the admin can hand a shift to: active members, minus the person already
-  // assigned (covering yourself is a no-op), keeping the current cover visible.
-  function coverOptions(shift: Shift): MemberRef[] {
-    const options = members.filter((member) => member.id !== shift.assigned_member.id);
-    const cover = shift.covering_member;
-    if (cover && !options.some((member) => member.id === cover.id)) {
-      return [cover, ...options];
-    }
-    return options;
-  }
+  const coverOptions = (shift: Shift) => optionsFor(shift, members);
 
   return (
     <div className="space-y-10">
@@ -213,7 +204,7 @@ function ResponsibleCell({ shift }: { shift: Shift }) {
       {shift.covered ? (
         <Badge variant="info">
           <ArrowRightLeft aria-hidden />
-          covering {shift.assigned_member.name}
+          {coverPhrase(shift)}
         </Badge>
       ) : null}
     </span>

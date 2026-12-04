@@ -17,6 +17,8 @@ import { civilDate } from "@/lib/group-dates";
 import { capitalise, initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { coverPhrase } from "../../shifts/cover-options";
+
 /** A shift carrying the rota it belongs to, so the glance names the job. */
 export type WeekShift = Shift & { rotaName: string };
 
@@ -125,7 +127,7 @@ export function WeekGlance({ days, today }: { days: GlanceDay[]; today: string }
                       <p className="truncate font-medium">{shift.rotaName}</p>
                       {shift.covered ? (
                         <p className="text-muted-foreground truncate text-sm">
-                          covering {shift.assigned_member.name}
+                          {coverPhrase(shift)}
                         </p>
                       ) : null}
                     </div>
@@ -134,7 +136,7 @@ export function WeekGlance({ days, today }: { days: GlanceDay[]; today: string }
                       {shift.covered ? (
                         <Badge variant="info">
                           <ArrowRightLeft aria-hidden />
-                          Covered
+                          {shift.stand_in ? "Stand-in" : "Covered"}
                         </Badge>
                       ) : null}
                       <Avatar>

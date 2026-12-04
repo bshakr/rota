@@ -128,7 +128,8 @@ export default async function DashboardPage() {
         groupName={group.name}
         todayCount={weekShifts.filter((shift) => shift.due_on === today).length}
         weekCount={weekShifts.length}
-        coveredCount={weekShifts.filter((shift) => shift.covered).length}
+        // A stand-in is not a cover agreed between housemates, so it is not counted here.
+        coveredCount={weekShifts.filter((shift) => shift.covered && !shift.stand_in).length}
         memberCount={members.filter((member) => member.active).length}
       />
 
