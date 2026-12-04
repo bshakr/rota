@@ -81,7 +81,8 @@ export function ShiftRow({
           <span className="min-w-0">
             {shift.covered && shift.covering_member ? (
               <>
-                <PersonName name={shift.covering_member.name} /> covering{" "}
+                <PersonName name={shift.covering_member.name} />{" "}
+                {shift.stand_in ? "standing in for" : "covering"}{" "}
                 <PersonName name={shift.assigned_member.name} />
               </>
             ) : (
@@ -94,7 +95,7 @@ export function ShiftRow({
           {shift.covered ? (
             <Badge variant="info">
               <ArrowRightLeft aria-hidden />
-              Cover
+              {shift.stand_in ? "Stand-in" : "Cover"}
             </Badge>
           ) : null}
         </span>
@@ -121,7 +122,7 @@ export function ShiftRow({
         </Button>
       ) : null}
 
-      {shift.can_cancel_cover && shift.covering_member ? (
+      {shift.can_cancel_cover && shift.covering_member && !shift.stand_in ? (
         <Button
           variant="link"
           size="sm"

@@ -15,7 +15,9 @@ import type { MemberShift } from "@/lib/api/types";
 export type ShiftState =
   | { kind: "yours" }
   | { kind: "handed-off"; to: string }
-  | { kind: "covering"; forName: string };
+  | { kind: "covering"; forName: string }
+  | { kind: "standing-in"; forName: string }
+  | { kind: "stood-in"; by: string };
 
 /**
  * Which state this member sees for one shift, or `null` when the shift does not
@@ -27,12 +29,14 @@ export function shiftStateFor(shift: MemberShift, memberId: number): ShiftState 
   const iAmCovering = shift.covering_member?.id === memberId;
 
   if (iAmAssignee) {
-    return shift.covering_member
-      ? { kind: "handed-off", to: shift.covering_member.name }
-      : { kind: "yours" };
+    if (!shift.covering_member) return { kind: "yours" };
+    return shift.stand_in
+      ? { kind: "stood-in", by: shift.covering_member.name }
+      : { kind: "handed-off", to: shift.covering_member.name };
   }
   if (iAmCovering) {
-    return { kind: "covering", forName: shift.assigned_member.name };
+    const forName = shift.assigned_member.name;
+    return shift.stand_in ? { kind: "standing-in", forName } : { kind: "covering", forName };
   }
   return null;
 }

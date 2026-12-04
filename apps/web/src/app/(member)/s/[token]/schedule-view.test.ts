@@ -11,6 +11,7 @@ import {
   nextUp,
   responsibleShifts,
   shiftInvolves,
+  standInAwayIds,
   weekLabel,
   weekStart,
 } from "./schedule-view";
@@ -589,5 +590,26 @@ describe("nextUp", () => {
       shift: bobs,
       to: "Cara",
     });
+  });
+});
+
+describe("stand-ins on the member page", () => {
+  it("leads an away member with the turn their stand-in is doing, not a hand-off", () => {
+    const stamped = shift({
+      due_on: "2026-09-15",
+      covering_member: { id: 2, name: "Bob" },
+      stand_in: true,
+    });
+    const next = nextUp(schedule({ shifts: [stamped] }));
+    expect(next).toEqual({ kind: "stood-in", shift: stamped, by: "Bob" });
+  });
+
+  it("counts a member as away from the day their stand-in starts", () => {
+    const members = [
+      { id: 1, name: "Alice", contactable: true, away_from: "2026-09-13" },
+      { id: 2, name: "Bob", contactable: true, away_from: "2026-09-14" },
+      { id: 3, name: "Cara", contactable: true, away_from: null },
+    ];
+    expect(standInAwayIds(members, "2026-09-13")).toEqual([1]);
   });
 });

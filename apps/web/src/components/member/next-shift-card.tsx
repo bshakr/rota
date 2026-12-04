@@ -46,7 +46,13 @@ export function NextShiftCard({
         <CalendarCheck className="text-muted-foreground size-7" aria-hidden />
         <div className="space-y-1">
           <h2 className="font-heading text-lg font-semibold">Nothing on your plate</h2>
-          {next.kind === "handed-off" ? (
+          {next.kind === "stood-in" ? (
+            <p className="text-muted-foreground text-sm text-pretty">
+              {next.by} is doing{" "}
+              <span className="text-foreground font-medium">{next.shift.rota_name}</span> on{" "}
+              {formatShiftDate(civilDate(next.shift.due_on))} while you&apos;re away.
+            </p>
+          ) : next.kind === "handed-off" ? (
             // The whole confirmation, in one sentence. A member who hands off a shift
             // in six weeks' time sees nothing else change on the screen, so this line
             // is the receipt.
@@ -114,14 +120,16 @@ export function NextShiftCard({
       </div>
 
       <CardContent className="space-y-3 empty:hidden">
-        {state?.kind === "covering" ? (
+        {state?.kind === "covering" || state?.kind === "standing-in" ? (
           // A name can be long and the phone is 390px wide, so this one badge wraps.
           <Badge
             variant="info"
             className="h-auto max-w-full items-start py-1 text-left whitespace-normal"
           >
             <ArrowRightLeft className="mt-0.5" aria-hidden />
-            You are covering for {state.forName}
+            {state.kind === "standing-in"
+              ? `You are standing in for ${state.forName}`
+              : `You are covering for ${state.forName}`}
           </Badge>
         ) : null}
 

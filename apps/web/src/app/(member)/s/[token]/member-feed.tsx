@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CalendarX, Filter } from "lucide-react";
+import { CalendarX, Filter, Plane } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { FilterChips } from "@/components/member/filter-chips";
 import { HandOffSheet } from "@/components/member/hand-off-sheet";
 import { NextShiftCard } from "@/components/member/next-shift-card";
@@ -16,9 +17,10 @@ import { Button } from "@/components/ui/button";
 import { toastApiError } from "@/lib/api/toast";
 import type { MemberScheduleResponse, MemberShift } from "@/lib/api/types";
 import { awayMemberIdsOn } from "@/lib/calendar-view";
-import { formatShiftDate, relativeDay } from "@/lib/date";
+import { formatCalendarDate, formatShiftDate, relativeDay } from "@/lib/date";
 import { civilDate } from "@/lib/group-dates";
 
+import { coverErrorFallback } from "./action-result";
 import type { RotaFilter } from "./schedule-view";
 import {
   ALL_SHIFTS,
@@ -26,6 +28,7 @@ import {
   hasShifts,
   nextShiftByMember,
   nextUp,
+  standInAwayIds,
   weekStart,
 } from "./schedule-view";
 import type { AssignAction, CancelAction } from "./use-shift-updates";
@@ -93,8 +96,13 @@ export function MemberFeed({
   // every relative day on this page is measured from. Computed here rather than
   // inside the two lists that show it, so the strip and the card can never disagree.
   const awayToday = React.useMemo(
-    () => awayMemberIdsOn(schedule.events, schedule.today),
-    [schedule.events, schedule.today],
+    () => [
+      ...new Set([
+        ...awayMemberIdsOn(schedule.events, schedule.today),
+        ...standInAwayIds(schedule.members, schedule.today),
+      ]),
+    ],
+    [schedule.events, schedule.members, schedule.today],
   );
 
   const filtered = rotaFilter.kind !== "everyone" || personId !== null;
@@ -153,7 +161,10 @@ export function MemberFeed({
   async function takeBack(shift: MemberShift) {
     const result = await runAction(() => cancelAction(shift.id));
     if (!result.ok) {
-      toastApiError(result.error, "Couldn't take it back just now. Try again.");
+      toastApiError(
+        result.error,
+        coverErrorFallback(result.error, "Couldn't take it back just now. Try again."),
+      );
       // Re-throw so ConfirmDialog stays OPEN (its contract: a rejected onConfirm leaves
       // the dialog up to retry or cancel). Returning would close it right after the
       // error toast, stranding a network blip.
@@ -225,6 +236,20 @@ export function MemberFeed({
     <>
       <div className="lg:flex lg:items-start lg:gap-8">
         <div className="min-w-0 flex-1 space-y-6">
+          {schedule.away ? (
+            <Alert variant="info" role="status" className="animate-rise">
+              <Plane aria-hidden />
+              <AlertTitle>
+                You&apos;re away. {schedule.away.stand_in_member.name} is standing in for you.
+              </AlertTitle>
+              <AlertDescription>
+                Since {formatCalendarDate(schedule.away.since)}, {schedule.away.stand_in_member.name}{" "}
+                does your turns and gets the reminders. They&apos;re yours again when you&apos;re
+                back.
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
           {/* Phone lead card. On desktop the same card is the sidebar's "You" card. */}
           <div className="lg:hidden">
             <NextShiftCard

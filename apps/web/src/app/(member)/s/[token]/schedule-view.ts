@@ -1,4 +1,4 @@
-import type { MemberScheduleResponse, MemberShift } from "@/lib/api/types";
+import type { MemberScheduleResponse, MemberShift, ScheduleMember } from "@/lib/api/types";
 import type { FeedEvent } from "@/lib/calendar-view";
 import type { DayRow as LibDayRow } from "@/lib/day-rows";
 import { buildDayRows, dateRangeLabel, eventsByDay } from "@/lib/day-rows";
@@ -208,6 +208,7 @@ export function nextShiftByMember(schedule: MemberScheduleResponse): Map<number,
 export type NextUp =
   | { kind: "shift"; shift: MemberShift; then: MemberShift[] }
   | { kind: "handed-off"; shift: MemberShift; to: string }
+  | { kind: "stood-in"; shift: MemberShift; by: string }
   | { kind: "nothing" };
 
 /** How many further turns the card names in its "Then …" line. */
@@ -231,9 +232,18 @@ export function nextUp(
   for (const shift of upcoming(schedule)) {
     const to = shift.covering_member;
     if (to && shift.assigned_member.id === memberId) {
-      return { kind: "handed-off", shift, to: to.name };
+      return shift.stand_in
+        ? { kind: "stood-in", shift, by: to.name }
+        : { kind: "handed-off", shift, to: to.name };
     }
   }
 
   return { kind: "nothing" };
+}
+
+/** Housemates whose stand-in has started by `today`, so the people lists can mark them away. */
+export function standInAwayIds(members: ScheduleMember[], today: string): number[] {
+  return members
+    .filter((member) => member.away_from !== null && compareCivil(member.away_from, today) <= 0)
+    .map((member) => member.id);
 }

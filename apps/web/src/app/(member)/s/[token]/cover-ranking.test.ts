@@ -320,3 +320,18 @@ describe("rankCoverCandidates with a house calendar", () => {
     expect(ranked.away[0].weekShifts.map((s) => s.rota_name)).toEqual(["Bins"]);
   });
 });
+
+describe("stand-ins in the cover candidates", () => {
+  it("leaves out anyone absent for the turn, and keeps them for turns before their stand-in", () => {
+    const raph = { ...person(2, "Raph"), away_from: "2026-09-20" };
+    const ciara = person(3, "Ciara");
+    const before = shift({ due_on: "2026-09-19" });
+    const onStart = shift({ due_on: "2026-09-20" });
+    const sched = schedule([person(ME, "Alice"), raph, ciara], [before, onStart]);
+
+    const names = (s: MemberShift) =>
+      Object.values(rankCoverCandidates(s, sched)).flat().map((c) => c.member.name);
+    expect(names(before)).toContain("Raph");
+    expect(names(onStart)).toEqual(["Ciara"]);
+  });
+});
