@@ -244,7 +244,8 @@ Ciara                                                [Set up a stand-in]
 
 - "Set up a stand-in" opens a dialog: who (new person with name and phone, or pick a housemate),
   from when. On success it lists any covers that were reverted.
-- "End stand-in" opens a confirm with the "Sam is leaving the house too" choice, on by default.
+- "End stand-in" opens a confirm with the "Sam is leaving the house too" choice. It is on by
+  default only when Sam was added for the stand-in (see Ending a stand-in).
 - A stand-in that has been set up but not started yet reads "Sam stands in from 8 Dec".
 
 ### Member pages
