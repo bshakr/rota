@@ -243,7 +243,12 @@ export function nextUp(
       shift.assigned_member.id === memberId ||
       (memberId === schedule.member.id && shift.can_cancel_cover);
     if (to && handedOn) {
-      return shift.stand_in
+      // While the viewer is away, a one-off cover on their turn was arranged by their stand-in.
+      const viewerAway =
+        memberId === schedule.member.id &&
+        schedule.away !== null &&
+        compareCivil(shift.due_on, schedule.away.since) >= 0;
+      return shift.stand_in || viewerAway
         ? { kind: "stood-in", shift, by: to.name }
         : { kind: "handed-off", shift, to: to.name };
     }

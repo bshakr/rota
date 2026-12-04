@@ -147,6 +147,7 @@ const SENTINELS: Record<string, string> = {
     "The text could not be sent before the shift's day was over, so it was dropped rather than sent late.",
   login_link_stale:
     "The personal link could not be sent within 15 minutes of being requested, so it was dropped rather than sent late.",
+  stand_in_ended: "The stand-in ended before this welcome text was sent, so nothing was sent.",
   internal_error:
     "Something failed unexpectedly on our side while sending. That is us, not the carrier, so it is worth retrying.",
 };

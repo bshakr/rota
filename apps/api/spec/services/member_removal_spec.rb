@@ -108,5 +108,57 @@ RSpec.describe MemberRemoval do
       expect(ids).to eq(ids.uniq.sort)
       expect(ids).to include(on_rota.id, covered_rota.id)
     end
+
+    it "reads the open stand-in only once the house's locks are held" do
+      rostered_rota(size: 2)
+      raph = create(:member, group: group, name: "Raph")
+      sam = create(:member, group: group, name: "Sam")
+      StandIn.create!(group: group, absent_member: raph, stand_in_member: sam, starts_on: group.today + 1,
+        created_stand_in_member: false)
+
+      statements = []
+      subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+        statements << payload[:sql]
+      end
+      described_class.new(sam).call
+      ActiveSupport::Notifications.unsubscribe(subscriber)
+
+      first_lock = statements.index { |sql| sql.match?(/pg_advisory_xact_lock|FROM "rotas".*FOR UPDATE/i) }
+      first_read = statements.index { |sql| sql.match?(/FROM "stand_ins"/i) }
+      expect(first_lock).not_to be_nil
+      expect(first_lock).to be < first_read
+    end
+  end
+
+  describe "during a stand-in" do
+    let(:rota) { create(:rota, group: group, name: "Bins", starts_on: group.today + 200) }
+    let(:raph) { create(:member, group: group, name: "Raph") }
+    let(:sam) { create(:member, group: group, name: "Sam") }
+    let(:ciara) { create(:member, group: group, name: "Ciara") }
+    let!(:stand_in) do
+      StandIn.create!(group: group, absent_member: raph, stand_in_member: sam, starts_on: group.today + 1,
+        created_stand_in_member: false)
+    end
+
+    it "clears a stamp along with the cover, so dropping a stand-in's covers never leaves a stamp behind" do
+      turn = create(:shift, rota: rota, assigned_member: raph, due_on: group.today + 3)
+      StandInStamp.apply(rota)
+
+      described_class.new(sam).send(:drop_future_covers)
+
+      expect(turn.reload).to have_attributes(covering_member_id: nil, stand_in_id: nil)
+    end
+
+    # Ciara is on no roster, so nothing but the re-stamp can put Sam back on the turn.
+    it "re-stamps to the stand-in a one-off cover the removed housemate held on the away member's turn" do
+      turn = create(:shift, rota: rota, assigned_member: raph, covering_member: ciara, due_on: group.today + 3)
+
+      result = described_class.new(ciara).call
+
+      expect(turn.reload).to have_attributes(covering_member_id: sam.id, stand_in_id: stand_in.id)
+      expect(result.dropped_covers).to contain_exactly(
+        a_hash_including(shift_id: turn.id, reverts_to_member_id: sam.id, reverts_to_member_name: "Sam")
+      )
+    end
   end
 end

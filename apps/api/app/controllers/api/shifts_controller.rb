@@ -107,11 +107,12 @@ module Api
     # day-of reminder resolves the cover at send time. The model already refuses a cover from another
     # group or one equal to the assignee; this adds the rule the model has no reason to hold but an
     # override must — you cannot hand a turn to someone who has left the house, because an inactive
-    # cover is a reminder sent to nobody. Clearing a cover is allowed except on today's stand-in turn,
-    # which would hand it to someone who is away; ShiftCover re-stamps a cleared future one.
+    # cover is a reminder sent to nobody. Clearing a cover is allowed except on today's turn of someone
+    # absent for it, stamped or one-off, which would hand it to someone who is away; ShiftCover
+    # re-stamps a cleared future one.
     def override_error(shift, cover)
       return :shift_in_the_past if shift.due_on < current_group.today
-      return (:stand_in_turn_today if shift.stamped? && shift.due_on == current_group.today) if cover_member_id.nil?
+      return (:stand_in_turn_today if away_today?(shift)) if cover_member_id.nil?
       return :member_not_found if cover.nil?
 
       # Re-read under the lock: a member removal that raced this override has committed its
@@ -121,6 +122,10 @@ module Api
       return :member_away if StandIn.absent_for(cover.id, shift.due_on)
 
       nil
+    end
+
+    def away_today?(shift)
+      shift.due_on == current_group.today && StandIn.absent_for(shift.assigned_member_id, shift.due_on).present?
     end
 
     def render_override_error(code, cover)

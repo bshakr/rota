@@ -98,6 +98,22 @@ RSpec.describe "Api::StandIns" do
       ])
     end
 
+    it "names a reverted cover against the assignee's own stand-in when the assignee is away for it" do
+      dan = create(:member, group: group, name: "Dan")
+      ciaras_stand_in = StandIn.create!(group: group, absent_member: ciara, stand_in_member: dan,
+        starts_on: today + 2, created_stand_in_member: false)
+      ciaras_turn = rota.shifts.find_by!(due_on: today + 4)
+      expect(ciaras_turn.assigned_member).to eq(ciara)
+      ciaras_turn.update!(covering_member: raph)
+
+      start_stand_in(stand_in_member_id: sam.id, starts_on: (today + 2).iso8601)
+
+      expect(response.parsed_body["reverted_covers"]).to contain_exactly(
+        a_hash_including("shift_id" => ciaras_turn.id, "reverts_to_member_id" => dan.id, "reverts_to_member_name" => "Dan")
+      )
+      expect(ciaras_turn.reload).to have_attributes(covering_member_id: dan.id, stand_in_id: ciaras_stand_in.id)
+    end
+
     it "leaves Raph's turns that someone else already covers exactly as they are" do
       covered = raphs_turns.future(today).first
       covered.update!(covering_member: ciara)

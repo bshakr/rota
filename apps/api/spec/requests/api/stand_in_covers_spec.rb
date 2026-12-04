@@ -192,6 +192,26 @@ RSpec.describe "Covers during a stand-in" do
         expect(response.parsed_body["error"]).to eq("stand_in_turn_today")
         expect(todays.reload.stand_in_id).to eq(stand_in.id)
       end
+
+      it "cannot be cleared once it is a one-off cover either, while Raph is away" do
+        stand_in.update!(starts_on: today - 1)
+        override(todays, ciara)
+
+        override(todays, nil)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to eq("stand_in_turn_today")
+        expect(todays.reload.responsible_member).to eq(ciara)
+      end
+
+      it "can be cleared back to Raph once the stand-in has ended" do
+        StandInEnd.new(stand_in, stand_in_member_leaves: false).call
+
+        override(todays, nil)
+
+        expect(response).to have_http_status(:ok)
+        expect(todays.reload.responsible_member).to eq(raph)
+      end
     end
 
     it "carries the stand-in flag on shift payloads" do

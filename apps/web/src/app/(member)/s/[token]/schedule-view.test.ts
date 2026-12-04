@@ -604,6 +604,22 @@ describe("stand-ins on the member page", () => {
     expect(next).toEqual({ kind: "stood-in", shift: stamped, by: "Bob" });
   });
 
+  it("says a turn the stand-in handed on is being done while the viewer is away, not that they handed it", () => {
+    const handedOn = shift({
+      due_on: "2026-09-15",
+      rota_name: "Bins",
+      covering_member: { id: 3, name: "Cara" },
+      stand_in: false,
+    });
+    const away = { since: "2026-09-12", stand_in_member: { id: 2, name: "Bob" } };
+
+    expect(nextUp(schedule({ shifts: [handedOn], away }))).toEqual({
+      kind: "stood-in",
+      shift: handedOn,
+      by: "Cara",
+    });
+  });
+
   it("counts a member as away from the day their stand-in starts", () => {
     const members = [
       { id: 1, name: "Alice", contactable: true, away_from: "2026-09-13" },

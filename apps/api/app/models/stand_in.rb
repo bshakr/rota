@@ -25,9 +25,17 @@ class StandIn < ApplicationRecord
     among.find { |stand_in| stand_in.absent_member_id == member_id && due_on >= stand_in.starts_on }
   end
 
-  # Every rota of the house, ascending by id, one row at a time (see MemberRemoval#lock_affected_rotas!).
-  # Starting and ending stamp across all of them, so all are locked before any shift or stand-in row.
+  # Advisory-lock namespace for one house's stand-in changes (two-key form, so it cannot collide with
+  # the one-key advisory locks used elsewhere).
+  HOUSE_LOCK_NAMESPACE = 26_310
+
+  # The house lock, then every rota of the house, ascending by id, one row at a time (see
+  # MemberRemoval#lock_affected_rotas!). Starting and ending stamp across all of them, so all are
+  # locked before any shift or stand-in row. The house lock makes starts exclusive even with no rotas;
+  # it is an advisory lock rather than the groups row, so no group-FK insert can queue behind it, and
+  # only this method takes it, always first.
   def self.lock_rotas!(group)
+    connection.select_value(sanitize_sql([ "SELECT pg_advisory_xact_lock(?, ?)", HOUSE_LOCK_NAMESPACE, group.id ]))
     group.rotas.order(:id).pluck(:id).each { |id| Rota.where(id: id).lock.first }
   end
 

@@ -29,7 +29,8 @@ class MemberRemoval
 
   def call
     Member.transaction do
-      ended = end_open_stand_in           # first: it takes every rota lock of the house, ascending
+      StandIn.lock_rotas!(group)          # house lock, then every rota ascending, before anything is read
+      ended = end_open_stand_in           # read under those locks, so a start cannot commit unseen
       lock_affected_rotas!                # take the rota locks BEFORE any shift, in id order
       to_reassign = pending_assignments   # snapshot BEFORE the roster moves them
       dropped = drop_future_covers        # undo the agreements, and name them
@@ -105,7 +106,8 @@ class MemberRemoval
 
     summaries = covered.map { |shift| StandIn.reverted_cover_summary(shift) }
 
-    Shift.where(id: covered.map(&:id)).update_all(covering_member_id: nil) if covered.any?
+    # The stamp goes with the cover: a stamp with no cover violates shifts_stand_in_has_cover.
+    Shift.where(id: covered.map(&:id)).update_all(covering_member_id: nil, stand_in_id: nil) if covered.any?
     summaries
   end
 

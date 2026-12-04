@@ -74,7 +74,7 @@ class SendSmsJob < ApplicationJob
 
     return skip_stale_login(message) if stale_login?(message)
 
-    return skip_ended_stand_in(message) if message.stand_in_welcome? && message.member.open_stand_in.nil?
+    return skip_ended_stand_in(message) if message.stand_in_welcome? && !welcome_still_current?(message)
 
     return skip_shift_day_over(message) if shift_day_over?(message)
 
@@ -200,6 +200,13 @@ class SendSmsJob < ApplicationJob
     absent = member.open_stand_in.absent_member
     "Hi #{member.name}, you're standing in for #{absent.name} at #{member.group.name}. " \
       "Your turns and reminders are here: #{Rails.configuration.x.sms.app_url}/s/#{member.access_token}"
+  end
+
+  # The welcome is recorded in the same transaction that creates its stand-in, so a welcome older than
+  # the open stand-in belongs to an arrangement that has since ended.
+  def welcome_still_current?(message)
+    stand_in = message.member.open_stand_in
+    stand_in.present? && stand_in.created_at <= message.created_at
   end
 
   # Ended before the welcome went out: telling them they are standing in would be untrue.

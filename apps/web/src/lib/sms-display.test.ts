@@ -66,6 +66,13 @@ describe("explainError", () => {
     });
   });
 
+  it("explains a stand-in welcome the app cancelled because the stand-in ended first", () => {
+    expect(explainError("stand_in_ended")).toEqual({
+      summary: "The stand-in ended before this welcome text was sent, so nothing was sent.",
+      detail: "Send-side error",
+    });
+  });
+
   it("explains a personal link dropped because it could not be sent while it was still fresh", () => {
     expect(explainError("login_link_stale")).toEqual({
       summary:
