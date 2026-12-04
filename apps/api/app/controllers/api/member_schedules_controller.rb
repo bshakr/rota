@@ -30,7 +30,10 @@ module Api
         members: members.select(&:active?).map { |member| schedule_member_ref(member) },
         rotas: rotas.map { |rota| { id: rota.id, name: rota.name } },
         shifts: upcoming_shifts(rotas, members, today).map { |shift| serialize_shift(shift, today: today) },
-        events: CalendarEventSerializer.many(house_events(group, today))
+        events: CalendarEventSerializer.many(house_events(group, today)),
+        # A display hint only. It grants nothing: /dashboard is behind WorkOS sign-in, which stays
+        # the sole authority on who is an admin. Never read this column in auth code.
+        dashboard_link: current_member.shows_dashboard_link
       }
     end
 

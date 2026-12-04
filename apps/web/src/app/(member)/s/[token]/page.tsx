@@ -33,6 +33,10 @@ export const dynamic = "force-dynamic";
 // landing.tsx does with SIGN_IN_HREF.
 const HOME_HREF = "/?ref=member";
 
+// A plain <a> for the same reasons, plus one: a full page load lets the sign-in proxy
+// catch a signed-out admin. The same href for every member; it never carries the token.
+const DASHBOARD_HREF = "/dashboard";
+
 /**
  * The page every SMS points at. `[token]` is the member's permanent magic link.
  *
@@ -114,6 +118,14 @@ export default async function MemberSchedulePage({
         <p className="text-muted-foreground mt-3 text-[0.9375rem] text-pretty">
           {formatLongDate(civilDate(schedule.today))}. Here&apos;s what the whole house is up to.
         </p>
+        {schedule.dashboard_link && (
+          <p className="text-muted-foreground mt-2 text-sm text-pretty">
+            You help run this house.{" "}
+            <a href={DASHBOARD_HREF} className="underline underline-offset-4">
+              Open the house dashboard
+            </a>
+          </p>
+        )}
       </div>
 
       <MemberFeed

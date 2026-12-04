@@ -512,6 +512,11 @@ export interface MemberScheduleResponse {
    * is one. Titles are as the source calendar stored them, not the normalised form.
    */
   events: CalendarEventItem[];
+  /**
+   * Show the viewer a link to /dashboard. A display hint set by hand; it grants
+   * nothing, because /dashboard is behind WorkOS sign-in.
+   */
+  dashboard_link: boolean;
 }
 
 // ---------------------------------------------------------------------------

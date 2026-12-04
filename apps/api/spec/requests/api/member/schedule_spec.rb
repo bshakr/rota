@@ -37,6 +37,46 @@ RSpec.describe "GET /api/member/schedule" do
     end
   end
 
+  describe "the dashboard link" do
+    it "is false for an ordinary housemate" do
+      get_schedule
+
+      expect(response.parsed_body["dashboard_link"]).to be(false)
+    end
+
+    it "is true for a housemate flagged as helping run the house" do
+      alice.update!(shows_dashboard_link: true)
+
+      get_schedule
+
+      expect(response.parsed_body["dashboard_link"]).to be(true)
+      expect(response.parsed_body["member"]).to eq("id" => alice.id, "name" => "Alice")
+    end
+
+    # The flag is set by hand only. The member path's whole surface is one read and the cover write,
+    # and the cover write takes nothing but a covering member, so a token cannot turn the flag on.
+    it "cannot be set through the member magic-link path" do
+      member_routes = Rails.application.routes.routes
+        .map { |route| [ route.verb, route.path.spec.to_s.delete_suffix("(.:format)") ] }
+        .select { |_verb, path| path.start_with?("/api/member/") }
+
+      expect(member_routes).to contain_exactly(
+        [ "GET", "/api/member/schedule" ],
+        [ "GET", "/api/member/shifts" ],
+        [ "POST", "/api/member/shifts/:id/cover" ],
+        [ "DELETE", "/api/member/shifts/:id/cover" ]
+      )
+
+      shift = create(:shift, rota: kitchen, assigned_member: alice, due_on: 3.days.from_now.to_date)
+      post "/api/member/shifts/#{shift.id}/cover",
+        params: { covering_member_id: bob.id, shows_dashboard_link: true }, headers: member_headers(alice)
+
+      expect(response).to have_http_status(:ok)
+      expect(alice.reload.shows_dashboard_link).to be(false)
+      expect(bob.reload.shows_dashboard_link).to be(false)
+    end
+  end
+
   describe "the people" do
     it "lists every active member of the group including the viewer, ordered by name" do
       create(:member, group: group, name: "Cara")

@@ -54,6 +54,16 @@ RSpec.describe "Api::Members" do
       expect(response).to have_http_status(:ok)
       expect(member.reload.name).to eq("Bobby")
     end
+
+    it "ignores shows_dashboard_link, which is set by hand and never through the API" do
+      member = create(:member, group: group, name: "Bob")
+
+      patch "/api/members/#{member.id}", params: { name: "Bobby", shows_dashboard_link: true }, headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(member.reload.name).to eq("Bobby")
+      expect(member.shows_dashboard_link).to be(false)
+    end
   end
 
   describe "POST /api/members/:id/rotate_link" do

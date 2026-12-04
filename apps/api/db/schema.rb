@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_12_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -145,6 +145,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_12_130000) do
     t.datetime "last_seen_at"
     t.string "name", null: false
     t.string "phone_e164", null: false
+    t.boolean "shows_dashboard_link", default: false, null: false
     t.datetime "sms_opted_out_at"
     t.datetime "updated_at", null: false
     t.index ["access_token"], name: "index_members_on_access_token", unique: true
