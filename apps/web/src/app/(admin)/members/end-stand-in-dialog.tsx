@@ -58,7 +58,9 @@ export function EndStandInDialog({
             <DialogHeader>
               <DialogTitle>Stand-in ended</DialogTitle>
               <DialogDescription>
-                {raph}&apos;s turns from tomorrow are theirs again.
+                {outcome.stand_in.started
+                  ? `${raph}'s turns from tomorrow are theirs again.`
+                  : `It never started, so ${raph}'s turns stay with them.`}
                 {outcome.stand_in_member_left ? ` ${sam} has left the house.` : ""}
               </DialogDescription>
             </DialogHeader>

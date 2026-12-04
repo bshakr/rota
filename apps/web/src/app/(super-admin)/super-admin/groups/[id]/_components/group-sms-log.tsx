@@ -33,6 +33,7 @@ import {
   FAILED_ROW,
   explainError,
   kindDisplay,
+  shiftlessDisplay,
   reminderTiming,
   statusDisplay,
 } from "@/lib/sms-display";
@@ -195,9 +196,9 @@ function MessageRows({ message }: { message: RedactedSms }) {
         </TableCell>
         <TableCell>
           <div className="flex flex-col">
-            <span className="font-medium">{message.shift?.rota_name ?? "Personal link"}</span>
+            <span className="font-medium">{message.shift?.rota_name ?? shiftlessDisplay(message.kind).title}</span>
             <span className="text-muted-foreground text-xs">
-              {message.shift ? formatShiftDate(civilDate(message.shift.due_on)) : "House entry"}
+              {message.shift ? formatShiftDate(civilDate(message.shift.due_on)) : (shiftlessDisplay(message.kind).subtitle ?? "House entry")}
             </span>
           </div>
         </TableCell>

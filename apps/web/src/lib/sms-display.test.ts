@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { explainError, isKnownSmsKind, kindDisplay, reminderTiming, statusDisplay } from "./sms-display";
+import {
+  explainError,
+  isKnownSmsKind,
+  kindDisplay,
+  reminderTiming,
+  shiftlessDisplay,
+  statusDisplay,
+} from "./sms-display";
 
 describe("statusDisplay", () => {
   it("maps each carrier status to a label and a Badge tone", () => {
@@ -14,6 +21,16 @@ describe("statusDisplay", () => {
   it("falls back to the raw value on a status it does not know", () => {
     // SmsStatus is a bare string on purpose — a new carrier state must still render.
     expect(statusDisplay("undelivered")).toEqual({ label: "undelivered", tone: "secondary" });
+  });
+});
+
+describe("shiftlessDisplay", () => {
+  it("names a stand-in welcome as itself, not as a personal link", () => {
+    expect(shiftlessDisplay("stand_in_welcome")).toEqual({
+      title: "Stand-in welcome",
+      subtitle: "Stand-in set up",
+    });
+    expect(shiftlessDisplay("member_login")).toEqual({ title: "Personal link", subtitle: null });
   });
 });
 

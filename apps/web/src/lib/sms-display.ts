@@ -112,6 +112,12 @@ export function kindDisplay(kind: SmsKind | string): string {
   return KIND_LABELS[kind] ?? kind;
 }
 
+/** What a text with no shift is about, for the column that otherwise names the rota and day. */
+export function shiftlessDisplay(kind: SmsKind | string): { title: string; subtitle: string | null } {
+  if (kind === "stand_in_welcome") return { title: "Stand-in welcome", subtitle: "Stand-in set up" };
+  return { title: "Personal link", subtitle: null };
+}
+
 /**
  * A reminder is identified by how many days before the shift it was meant to
  * land. 0 is "on the day" and a negative number is after it. `null` only ever
