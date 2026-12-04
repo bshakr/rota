@@ -82,9 +82,17 @@ export function shiftInvolves(shift: MemberShift, memberId: number): boolean {
   return shift.assigned_member.id === memberId || shift.covering_member?.id === memberId;
 }
 
+/**
+ * `shiftInvolves` for the viewer, plus a turn they can take back without being on it: a
+ * stand-in who handed one of the absent member's turns on.
+ */
+export function viewerInvolved(shift: MemberShift, viewerId: number): boolean {
+  return shiftInvolves(shift, viewerId) || shift.can_cancel_cover;
+}
+
 /** Whether one shift survives the current filter. The two halves combine with AND. */
 export function matchesFilter(shift: MemberShift, filter: FeedFilter, viewerId: number): boolean {
-  if (filter.rota.kind === "me" && !shiftInvolves(shift, viewerId)) return false;
+  if (filter.rota.kind === "me" && !viewerInvolved(shift, viewerId)) return false;
   if (filter.rota.kind === "rota" && shift.rota_id !== filter.rota.rotaId) return false;
   if (filter.personId !== null && !shiftInvolves(shift, filter.personId)) return false;
   return true;
@@ -231,7 +239,10 @@ export function nextUp(
   // about is the one arriving next.
   for (const shift of upcoming(schedule)) {
     const to = shift.covering_member;
-    if (to && shift.assigned_member.id === memberId) {
+    const handedOn =
+      shift.assigned_member.id === memberId ||
+      (memberId === schedule.member.id && shift.can_cancel_cover);
+    if (to && handedOn) {
       return shift.stand_in
         ? { kind: "stood-in", shift, by: to.name }
         : { kind: "handed-off", shift, to: to.name };

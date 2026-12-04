@@ -59,7 +59,7 @@ export const FAILED_ROW = "bg-blush/25 hover:bg-blush/40";
  * ONE list each, because a filter bar offering a value the page then validates
  * away is a control that silently does nothing. The order here is the order the
  * menu shows: statuses run from the happy end to the failed one, kinds from the
- * text a housemate asked for to the two the rotas send.
+ * text a housemate asked for to the ones the house sends.
  *
  * Statuses are the five `SmsMessage::STATUSES` Rails writes. `statusDisplay`
  * above still tolerates a status that is not on this list — a new carrier state

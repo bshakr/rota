@@ -613,3 +613,24 @@ describe("stand-ins on the member page", () => {
     expect(standInAwayIds(members, "2026-09-13")).toEqual([1]);
   });
 });
+
+describe("a stand-in's turn they handed on", () => {
+  // Viewer (Alice) stands in for Raph and handed this turn to Bob. Only the
+  // viewer-resolved can_cancel_cover says it is still hers to take back.
+  const handedOn = () =>
+    shift({
+      due_on: "2026-09-15",
+      assigned_member: { id: 3, name: "Raph" },
+      covering_member: { id: 2, name: "Bob" },
+      can_cancel_cover: true,
+    });
+
+  it("stays in the viewer's own filter", () => {
+    expect(matchesFilter(handedOn(), { rota: { kind: "me" }, personId: null }, ME)).toBe(true);
+  });
+
+  it("is the viewer's hand-off receipt when they have nothing else", () => {
+    const s = handedOn();
+    expect(nextUp(schedule({ shifts: [s] }))).toEqual({ kind: "handed-off", shift: s, to: "Bob" });
+  });
+});

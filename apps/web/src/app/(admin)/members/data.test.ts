@@ -8,7 +8,9 @@ import {
   memberStatus,
   rotaNamesByMemberId,
   standInCandidates,
+  standInFieldErrors,
   standInLabel,
+  standInRequest,
   toMemberRows,
   turnsTodayByMemberId,
   type MemberRow,
@@ -244,5 +246,39 @@ describe("toMemberRows with stand-ins", () => {
     const [r] = toMemberRows([raph], [], "https://rota.example", new Map([[1, ["Bins"]]]));
     expect(r.standIn?.role).toBe("absent");
     expect(r.turnsToday).toEqual(["Bins"]);
+  });
+});
+
+describe("standInRequest", () => {
+  const base = { name: "", phone: "", startsOn: "2026-12-05" };
+
+  it("names an existing housemate by id", () => {
+    expect(standInRequest({ ...base, who: 3 })).toEqual({
+      params: { stand_in_member_id: 3, starts_on: "2026-12-05" },
+    });
+  });
+
+  it("sends a new person's trimmed name and phone", () => {
+    expect(standInRequest({ who: "new", name: " Sam ", phone: " 07400 123999 ", startsOn: "2026-12-05" })).toEqual({
+      params: { stand_in_member: { name: "Sam", phone_e164: "07400 123999" }, starts_on: "2026-12-05" },
+    });
+  });
+
+  it("asks for a missing name and phone before sending anything", () => {
+    expect(standInRequest({ ...base, who: "new" })).toEqual({
+      errors: { name: "Enter a name.", phone: "Enter a phone number." },
+    });
+  });
+});
+
+describe("standInFieldErrors", () => {
+  it("puts Rails' field fragments back on the inputs as sentences", () => {
+    expect(
+      standInFieldErrors({ error: "validation_failed", fields: { phone_e164: ["is not a valid phone number"] } }),
+    ).toEqual({ phone: "Phone number is not a valid phone number" });
+  });
+
+  it("returns null when no field is named", () => {
+    expect(standInFieldErrors({ error: "already_away", message: "This housemate already has a stand-in." })).toBeNull();
   });
 });

@@ -1,4 +1,11 @@
-import type { GroupShift, Member, MemberStandIn, Rota } from "@/lib/api/types";
+import type { ApiErrorBody } from "@/lib/api/errors";
+import type {
+  GroupShift,
+  Member,
+  MemberStandIn,
+  Rota,
+  StandInStartParams,
+} from "@/lib/api/types";
 import { formatCalendarDate } from "@/lib/date";
 
 // The view model the members screen renders, and the pure functions that build
@@ -82,6 +89,50 @@ export function canSetUpStandIn(row: MemberRow): boolean {
 /** Housemates who could stand in for `absentId`, by the same rule. */
 export function standInCandidates(rows: MemberRow[], absentId: number): MemberRow[] {
   return rows.filter((row) => row.id !== absentId && canSetUpStandIn(row));
+}
+
+/** The start dialog's inputs. `who` is "new" for a new person, or a housemate's id. */
+export interface StandInForm {
+  who: "new" | number;
+  name: string;
+  phone: string;
+  startsOn: string;
+}
+
+export interface StandInFormErrors {
+  name?: string;
+  phone?: string;
+}
+
+/** The POST body, or the inline errors that stop it being sent. */
+export function standInRequest(
+  form: StandInForm,
+): { params: StandInStartParams } | { errors: StandInFormErrors } {
+  if (form.who !== "new") {
+    return { params: { stand_in_member_id: form.who, starts_on: form.startsOn } };
+  }
+  const name = form.name.trim();
+  const phone = form.phone.trim();
+  if (!name || !phone) {
+    return {
+      errors: {
+        ...(name ? {} : { name: "Enter a name." }),
+        ...(phone ? {} : { phone: "Enter a phone number." }),
+      },
+    };
+  }
+  return { params: { stand_in_member: { name, phone_e164: phone }, starts_on: form.startsOn } };
+}
+
+/** Rails sends ActiveModel fragments ("is not a valid phone number"); prefix the field name. */
+export function standInFieldErrors(error: ApiErrorBody): StandInFormErrors | null {
+  const name = error.fields?.name?.[0];
+  const phone = error.fields?.phone_e164?.[0];
+  if (!name && !phone) return null;
+  return {
+    ...(name ? { name: `Name ${name}` } : {}),
+    ...(phone ? { phone: `Phone number ${phone}` } : {}),
+  };
 }
 
 /** Rota names of each member's turns due `today`, keyed on who is responsible. */

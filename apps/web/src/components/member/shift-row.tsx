@@ -2,7 +2,7 @@
 
 import { ArrowRightLeft } from "lucide-react";
 
-import { shiftInvolves } from "@/app/(member)/s/[token]/schedule-view";
+import { viewerInvolved } from "@/app/(member)/s/[token]/schedule-view";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ export function ShiftRow({
   // Only nullity is wanted here — the row says "yours" with a tag and a tint, not
   // with the three-way vocabulary — so ask the predicate rather than building a
   // ShiftState and throwing it away.
-  const mine = shiftInvolves(shift, viewerId);
+  const mine = viewerInvolved(shift, viewerId);
   const person = shift.responsible_member;
 
   return (

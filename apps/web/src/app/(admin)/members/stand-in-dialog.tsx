@@ -3,9 +3,8 @@
 import * as React from "react";
 import { CalendarIcon } from "lucide-react";
 
-import type { ApiErrorBody } from "@/lib/api/errors";
 import { toastApiError } from "@/lib/api/toast";
-import type { StandInStartParams, StandInStartResponse } from "@/lib/api/types";
+import type { StandInStartResponse } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -38,23 +37,10 @@ import { nameList } from "@/lib/format";
 
 import { dayStringToDisplayDate, displayDateToDayString } from "../rotas/rota-logic";
 import { startStandInAction } from "./actions";
-import type { MemberRow } from "./data";
+import { type MemberRow, standInFieldErrors, type StandInFormErrors, standInRequest } from "./data";
 import { countLabel, formatDay, OutcomeRow, RotaList } from "./remove-member-dialog";
 
 const NEW_PERSON = "new";
-
-type FieldErrors = { name?: string; phone?: string; who?: string };
-
-/** Rails sends ActiveModel fragments ("is not a valid phone number"); prefix the field. */
-function fieldErrorsFrom(error: ApiErrorBody): FieldErrors | null {
-  const name = error.fields?.name?.[0];
-  const phone = error.fields?.phone_e164?.[0];
-  if (!name && !phone) return null;
-  return {
-    name: name ? `Name ${name}` : undefined,
-    phone: phone ? `Phone number ${phone}` : undefined,
-  };
-}
 
 export function StandInDialog({
   member,
@@ -73,33 +59,29 @@ export function StandInDialog({
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [startsOn, setStartsOn] = React.useState(() => addCivilDays(today, 1));
-  const [errors, setErrors] = React.useState<FieldErrors>({});
+  const [errors, setErrors] = React.useState<StandInFormErrors>({});
   const [pending, setPending] = React.useState(false);
   const [outcome, setOutcome] = React.useState<StandInStartResponse | null>(null);
 
-  function params(): StandInStartParams | null {
-    if (who !== NEW_PERSON) return { stand_in_member_id: Number(who), starts_on: startsOn };
-    const next: FieldErrors = {};
-    if (!name.trim()) next.name = "Enter a name.";
-    if (!phone.trim()) next.phone = "Enter a phone number.";
-    setErrors(next);
-    if (next.name || next.phone) return null;
-    return { stand_in_member: { name: name.trim(), phone_e164: phone.trim() }, starts_on: startsOn };
-  }
-
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const body = params();
-    if (!body) return;
+    const request = standInRequest({
+      who: who === NEW_PERSON ? "new" : Number(who),
+      name,
+      phone,
+      startsOn,
+    });
+    setErrors("errors" in request ? request.errors : {});
+    if ("errors" in request) return;
 
     setPending(true);
     try {
-      const result = await startStandInAction(member.id, body);
+      const result = await startStandInAction(member.id, request.params);
       if (result.ok) {
         setOutcome(result.data);
         return;
       }
-      const fieldErrors = fieldErrorsFrom(result.error);
+      const fieldErrors = standInFieldErrors(result.error);
       if (fieldErrors) setErrors(fieldErrors);
       else toastApiError(result.error, "Couldn't set up the stand-in.");
     } catch (error) {
@@ -214,7 +196,8 @@ export function StandInDialog({
 
                 {member.turnsToday.length > 0 && (
                   <p className="text-muted-foreground text-sm">
-                    {member.name} has {nameList(member.turnsToday)} today. That turn stays with{" "}
+                    {member.name} has {nameList(member.turnsToday)} today.{" "}
+                    {member.turnsToday.length === 1 ? "That turn stays" : "Those turns stay"} with{" "}
                     {member.name}.
                   </p>
                 )}

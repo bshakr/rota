@@ -84,8 +84,9 @@ export function EndStandInDialog({
                 End {sam}&apos;s stand-in for {raph}?
               </DialogTitle>
               <DialogDescription>
-                {raph}&apos;s turns from tomorrow go back to them. Today&apos;s turn and earlier
-                ones stay with {sam}.
+                {standIn.started
+                  ? `${raph}'s turns from tomorrow go back to them. Today's turn and earlier ones stay with ${sam}.`
+                  : `It hasn't started yet, so all of ${raph}'s turns stay with them.`}
               </DialogDescription>
             </DialogHeader>
 
@@ -101,7 +102,8 @@ export function EndStandInDialog({
               <FieldContent>
                 <FieldLabel htmlFor="stand-in-leaves">{sam} is leaving the house too</FieldLabel>
                 <FieldDescription>
-                  {sam} is removed from the house. Any turns of their own pass to the next person.
+                  {sam} is removed from the house, which can&apos;t be undone. Any turns of their
+                  own pass to the next person.
                 </FieldDescription>
               </FieldContent>
             </Field>
