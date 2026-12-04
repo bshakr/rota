@@ -28,9 +28,8 @@ export const dynamic = "force-dynamic";
 // home in this app shares. A full page load rather than a <Link>: somebody leaving
 // their rota for the marketing site should land on a fresh document, not a client-side
 // transition that carries the member layout's router state with it, and `/` redirects a
-// signed-in admin onward anyway. The constant is what keeps
-// @next/next/no-html-link-for-pages quiet about a deliberate choice, exactly as
-// landing.tsx does with SIGN_IN_HREF.
+// signed-in admin onward anyway. Since eslint-config-next 16.5 the lint rule resolves
+// constants, so the <a> below carries an explicit disable instead.
 const HOME_HREF = "/?ref=member";
 
 /**
@@ -131,6 +130,7 @@ export default async function MemberSchedulePage({
           leave it. */}
       <p className="text-muted-foreground mt-10 text-center text-sm text-pretty">
         Got a friend who needs a rota? Share{" "}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load on purpose, see HOME_HREF */}
         <a href={HOME_HREF} className="underline underline-offset-4">
           rota.monster
         </a>{" "}
