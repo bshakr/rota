@@ -57,7 +57,7 @@ const RUBY_STEPS = [
   "delivered_text",
   "first_cover",
 ];
-const RUBY_KINDS = ["reminder", "cover_notice", "member_login"];
+const RUBY_KINDS = ["reminder", "cover_notice", "member_login", "stand_in_welcome"];
 const RUBY_VISIT_DIMENSIONS = [
   "referrers",
   "countries",

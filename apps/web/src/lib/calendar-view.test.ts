@@ -13,9 +13,9 @@ import {
 } from "./calendar-view";
 
 const members: ScheduleMember[] = [
-  { id: 1, name: "Bass", contactable: true },
-  { id: 5, name: "Alfie", contactable: true },
-  { id: 6, name: "Ciara", contactable: true },
+  { id: 1, name: "Bass", contactable: true, away_from: null },
+  { id: 5, name: "Alfie", contactable: true, away_from: null },
+  { id: 6, name: "Ciara", contactable: true, away_from: null },
 ];
 
 // Fri 25 Sept to Thu 1 Oct 2026.

@@ -20,11 +20,13 @@ import {
   connectCalendar,
   createMember,
   disconnectCalendar,
+  endStandIn,
   getMe,
   listCalendarEvents,
   listGroupShifts,
   listShifts,
   listSmsMessages,
+  startStandIn,
   syncCalendar,
   updateRota,
 } from "./admin";
@@ -96,6 +98,29 @@ describe("admin API client", () => {
     expect(url).toBe("http://rails.test/api/members");
     expect(headers.Authorization).toBe("Bearer JWT_ADMIN_TOKEN");
     expect(JSON.parse(init.body as string)).toEqual({ name: "Alice", phone_e164: "+447700900123" });
+  });
+
+  it("starts a stand-in on the absent member's own path", async () => {
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(respond(201, {}));
+    await startStandIn(7, { stand_in_member: { name: "Sam", phone_e164: "07400 123999" }, starts_on: "2026-12-08" });
+    const { url, init } = lastFetchCall();
+
+    expect(init.method).toBe("POST");
+    expect(url).toBe("http://rails.test/api/members/7/stand_in");
+    expect(JSON.parse(init.body as string)).toEqual({
+      stand_in_member: { name: "Sam", phone_e164: "07400 123999" },
+      starts_on: "2026-12-08",
+    });
+  });
+
+  it("ends a stand-in, saying whether the stand-in member leaves too", async () => {
+    (fetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(respond(200, {}));
+    await endStandIn(7, { stand_in_member_leaves: false });
+    const { url, init } = lastFetchCall();
+
+    expect(init.method).toBe("DELETE");
+    expect(url).toBe("http://rails.test/api/members/7/stand_in");
+    expect(JSON.parse(init.body as string)).toEqual({ stand_in_member_leaves: false });
   });
 
   it("passes confirm:true for a confirmed schedule change", async () => {

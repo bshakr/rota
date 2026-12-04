@@ -38,8 +38,8 @@ const RESPONSE: MemberScheduleResponse = {
   timezone: "Europe/London",
   member: { id: 1, name: "Alice Smith" },
   members: [
-    { id: 1, name: "Alice Smith", contactable: true },
-    { id: 2, name: "Bob", contactable: true },
+    { id: 1, name: "Alice Smith", contactable: true, away_from: null },
+    { id: 2, name: "Bob", contactable: true, away_from: null },
   ],
   rotas: [{ id: 1, name: "Kitchen" }],
   shifts: [
@@ -54,11 +54,13 @@ const RESPONSE: MemberScheduleResponse = {
       responsible_member: { id: 1, name: "Alice Smith" },
       can_assign_cover: true,
       can_cancel_cover: false,
+      stand_in: false,
     },
   ],
   events: [],
   // True so the dashboard link is part of the tree this scan walks.
   dashboard_link: true,
+  away: null,
 };
 
 /**

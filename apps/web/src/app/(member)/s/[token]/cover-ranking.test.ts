@@ -14,7 +14,7 @@ const ME = 1;
 let nextId = 500;
 
 function person(id: number, name: string, contactable = true): ScheduleMember {
-  return { id, name, contactable };
+  return { id, name, contactable, away_from: null };
 }
 
 function shift(partial: Partial<MemberShift> & { due_on: string }): MemberShift {
@@ -30,6 +30,7 @@ function shift(partial: Partial<MemberShift> & { due_on: string }): MemberShift 
     responsible_member: covering ?? assigned,
     can_assign_cover: true,
     can_cancel_cover: false,
+    stand_in: false,
     ...partial,
   };
 }
@@ -69,6 +70,7 @@ function schedule(
     shifts,
     events: [],
     dashboard_link: false,
+    away: null,
   };
 }
 

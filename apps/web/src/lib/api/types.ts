@@ -171,6 +171,52 @@ export interface Member {
   contactable: boolean;
   sms_opted_out_at: string | null;
   access_token: string;
+  /** Their open stand-in in either role, or null. */
+  stand_in: MemberStandIn | null;
+}
+
+/** An arrangement where `stand_in_member` does `absent_member`'s turns until an admin ends it. */
+export interface StandIn {
+  id: number;
+  starts_on: string;
+  ended_on: string | null;
+  /** starts_on is on or before the house's today. */
+  started: boolean;
+  /** True when the start action created the stand-in member; the end dialog's default for "leaving too". */
+  created_stand_in_member: boolean;
+  absent_member: MemberRef;
+  stand_in_member: MemberRef;
+}
+
+/** A stand-in as seen from one member's row: `absent` on the away member, `stand_in` on the other. */
+export interface MemberStandIn extends StandIn {
+  role: "absent" | "stand_in";
+}
+
+/** POST /api/members/:id/stand_in. Exactly one of the two ways of naming the stand-in member. */
+export type StandInStartParams = {
+  starts_on?: string;
+} & (
+  | { stand_in_member_id: number; stand_in_member?: never }
+  | { stand_in_member: MemberCreateParams; stand_in_member_id?: never }
+);
+
+export interface StandInStartResponse {
+  stand_in: StandIn;
+  absent_member: Member;
+  stand_in_member: Member;
+  /** Covers the absent member had agreed to take, handed back to the turn's owner. */
+  reverted_covers: DroppedMemberCover[];
+}
+
+/** DELETE /api/members/:id/stand_in. */
+export interface StandInEndResponse {
+  stand_in: StandIn;
+  absent_member: Member;
+  stand_in_member: Member;
+  stand_in_member_left: boolean;
+  reassigned_shifts: ReassignedShift[];
+  dropped_covers: DroppedMemberCover[];
 }
 
 export interface MembersResponse {
@@ -216,6 +262,8 @@ export interface MemberRemovalResponse {
   member: Member;
   reassigned_shifts: ReassignedShift[];
   dropped_covers: DroppedMemberCover[];
+  /** Removing either person in a stand-in ends it first. */
+  ended_stand_in: StandIn | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -353,6 +401,8 @@ export interface Shift {
   assigned_member: MemberRef;
   covering_member: MemberRef | null;
   responsible_member: MemberRef;
+  /** The cover is a stand-in stamp, not a one-off cover agreed between housemates. */
+  stand_in: boolean;
 }
 
 export interface ShiftsResponse {
@@ -388,7 +438,7 @@ export interface ShiftUpdateParams {
 // SMS delivery log — /api/sms_messages
 // ---------------------------------------------------------------------------
 
-export type SmsKind = "reminder" | "cover_notice" | "member_login";
+export type SmsKind = "reminder" | "cover_notice" | "member_login" | "stand_in_welcome";
 
 /**
  * The carrier's delivery status (queued, sending, sent, delivered, undelivered,
@@ -452,13 +502,23 @@ export interface MemberShift {
   responsible_member: MemberRef;
   can_assign_cover: boolean;
   can_cancel_cover: boolean;
+  /** The cover is a stand-in stamp. Never cancellable; it can still be handed on. */
+  stand_in: boolean;
+}
+
+/**
+ * The first day a housemate is absent for, or null. Leave them out of the cover
+ * candidates for any turn due on or after it.
+ */
+export interface AwayFrom {
+  away_from: string | null;
 }
 
 /** GET /api/member/shifts — this member's upcoming shifts and the people they could ask to cover. */
 export interface MemberShiftsResponse {
   member: MemberRef;
   shifts: MemberShift[];
-  coverable_members: MemberRef[];
+  coverable_members: (MemberRef & AwayFrom)[];
   // BLO-1064: this response will carry the group's `timezone` so the member page's
   // relative dates resolve in the group's own zone; until then the page uses the
   // app-wide Europe/London pin, the same reference every other screen uses.
@@ -475,8 +535,14 @@ export interface MemberCoverResponse {
  * appears in the people strip (they live here) but cannot be handed a shift,
  * because the cover action would reject them.
  */
-export interface ScheduleMember extends MemberRef {
+export interface ScheduleMember extends MemberRef, AwayFrom {
   contactable: boolean;
+}
+
+/** The viewer's own stand-in, once it has started. */
+export interface MemberAway {
+  since: string;
+  stand_in_member: MemberRef;
 }
 
 /** A rota reduced to what a filter chip needs. */
@@ -517,6 +583,8 @@ export interface MemberScheduleResponse {
    * nothing, because /dashboard is behind WorkOS sign-in.
    */
   dashboard_link: boolean;
+  /** Set when the viewer is away and someone is standing in for them. */
+  away: MemberAway | null;
 }
 
 // ---------------------------------------------------------------------------

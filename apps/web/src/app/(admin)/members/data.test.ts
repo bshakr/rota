@@ -27,6 +27,7 @@ function member(partial: Partial<Member> & Pick<Member, "id" | "name">): Member 
     contactable: true,
     sms_opted_out_at: null,
     access_token: "tok-default",
+    stand_in: null,
     ...partial,
   };
 }

@@ -78,6 +78,7 @@ export const SMS_KIND_OPTIONS: readonly { value: SmsKind; label: string }[] = [
   { value: "member_login", label: "Personal link" },
   { value: "reminder", label: "Reminder" },
   { value: "cover_notice", label: "Cover notice" },
+  { value: "stand_in_welcome", label: "Stand-in welcome" },
 ];
 
 const STATUS_VALUES = new Set<string>(SMS_STATUS_OPTIONS.map((option) => option.value));

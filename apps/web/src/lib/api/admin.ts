@@ -29,6 +29,9 @@ import type {
   ShiftsResponse,
   ShiftUpdateParams,
   SmsMessagesQuery,
+  StandInEndResponse,
+  StandInStartParams,
+  StandInStartResponse,
   SmsMessagesResponse,
 } from "./types";
 
@@ -146,6 +149,27 @@ export function removeMember(id: number): Promise<MemberRemovalResponse> {
 /** Rotate the magic-link token — for a lost phone. The old link stops working immediately. */
 export function rotateMemberLink(id: number): Promise<MemberResponse> {
   return adminRequest<MemberResponse>(`/api/members/${id}/rotate_link`, { method: "POST" });
+}
+
+/** `memberId` is the absent member. Omitting `starts_on` means tomorrow on the house's calendar. */
+export function startStandIn(
+  memberId: number,
+  params: StandInStartParams,
+): Promise<StandInStartResponse> {
+  return adminRequest<StandInStartResponse>(`/api/members/${memberId}/stand_in`, {
+    method: "POST",
+    body: params,
+  });
+}
+
+export function endStandIn(
+  memberId: number,
+  params: { stand_in_member_leaves: boolean },
+): Promise<StandInEndResponse> {
+  return adminRequest<StandInEndResponse>(`/api/members/${memberId}/stand_in`, {
+    method: "DELETE",
+    body: params,
+  });
 }
 
 // --- Rotas ------------------------------------------------------------------

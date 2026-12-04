@@ -124,6 +124,7 @@ function memberShift(
     responsible_member: covering ?? assigned,
     can_assign_cover: false,
     can_cancel_cover: false,
+    stand_in: false,
     ...shift,
   };
 }
@@ -141,6 +142,7 @@ const HANDED_OFF = memberShift({
   due_on: "2026-07-07",
   covering_member: BASS,
   can_cancel_cover: true,
+  stand_in: false,
 });
 const SOMEONE_ELSES = memberShift({
   id: 4,

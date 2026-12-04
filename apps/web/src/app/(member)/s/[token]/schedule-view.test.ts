@@ -33,6 +33,7 @@ function shift(partial: Partial<MemberShift> & { due_on: string }): MemberShift 
     responsible_member: covering ?? assigned,
     can_assign_cover: false,
     can_cancel_cover: false,
+    stand_in: false,
     ...partial,
   };
 }
@@ -43,13 +44,14 @@ function schedule(partial: Partial<MemberScheduleResponse> = {}): MemberSchedule
     timezone: "Europe/London",
     member: { id: ME, name: "Alice" },
     members: [
-      { id: ME, name: "Alice", contactable: true },
-      { id: 2, name: "Bob", contactable: true },
+      { id: ME, name: "Alice", contactable: true, away_from: null },
+      { id: 2, name: "Bob", contactable: true, away_from: null },
     ],
     rotas: [{ id: 1, name: "Kitchen" }],
     shifts: [],
     events: [],
     dashboard_link: false,
+    away: null,
     ...partial,
   };
 }
@@ -518,6 +520,7 @@ describe("nextUp", () => {
       rota_name: "Kitchen deep clean",
       covering_member: { id: 2, name: "Eliza" },
       can_cancel_cover: true,
+      stand_in: false,
     });
 
     expect(nextUp(schedule({ today: "2026-09-14", shifts: [handed] }))).toEqual({

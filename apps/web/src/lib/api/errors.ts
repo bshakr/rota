@@ -29,7 +29,10 @@ export type MemberCoverErrorCode =
   | "self_cover"
   | "already_assignee"
   | "not_covered"
-  | "not_original_assignee";
+  | "not_original_assignee"
+  | "cover_away"
+  | "stand_in_turn"
+  | "away_for_turn";
 
 /**
  * A failed API call. `code` is the string to switch on, `message` the sentence to

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { explainError, kindDisplay, reminderTiming, statusDisplay } from "./sms-display";
+import { explainError, isKnownSmsKind, kindDisplay, reminderTiming, statusDisplay } from "./sms-display";
 
 describe("statusDisplay", () => {
   it("maps each carrier status to a label and a Badge tone", () => {
@@ -22,6 +22,7 @@ describe("kindDisplay", () => {
     expect(kindDisplay("reminder")).toBe("Reminder");
     expect(kindDisplay("cover_notice")).toBe("Cover notice");
     expect(kindDisplay("member_login")).toBe("Personal link");
+    expect(kindDisplay("stand_in_welcome")).toBe("Stand-in welcome");
   });
 });
 
@@ -91,5 +92,11 @@ describe("explainError", () => {
     const none = explainError(null);
     expect(none.summary).toMatch(/undelivered|no reason/i);
     expect(none.detail).toBeNull();
+  });
+});
+
+describe("the stand-in welcome kind", () => {
+  it("can be filtered by", () => {
+    expect(isKnownSmsKind("stand_in_welcome")).toBe(true);
   });
 });

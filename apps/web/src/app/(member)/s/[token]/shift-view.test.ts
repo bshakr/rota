@@ -26,6 +26,7 @@ function shift(partial: Partial<MemberShift> = {}): MemberShift {
     responsible_member: covering ?? assigned,
     can_assign_cover: false,
     can_cancel_cover: false,
+    stand_in: false,
     ...partial,
   };
 }
